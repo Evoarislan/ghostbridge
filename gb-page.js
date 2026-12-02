@@ -625,7 +625,7 @@ async function closeTarget(ctx, pageId) {
 // runtime page's session.
 
 function cookieKey(c) {
-  return [String(c.name), String(c.domain).replace(/^\\./, '').toLowerCase(), c.path || '/'].join('\\0');
+  return [String(c.name), String(c.domain).replace(/^\./, '').toLowerCase(), c.path || '/'].join('\\0');
 }
 
 function toPhantomCookie(c, legacyLocalCookies) {
@@ -658,7 +658,7 @@ async function cookieOp(ctx, p) {
       const c = p.cookie || {};
       if (!c.name || !c.domain) return false; // PhantomJS needs at least a name and a domain
       const domain = String(c.domain);
-      const localHttpCookie = domain.replace(/^\\./, '').toLowerCase() === 'localhost' && !c.secure;
+      const localHttpCookie = domain.replace(/^\./, '').toLowerCase() === 'localhost' && !c.secure;
       const req = { name: String(c.name), value: String(c.value == null ? '' : c.value), domain, path: c.path || '/', secure: !!c.secure, httpOnly: !!(c.httponly || c.httpOnly) };
       // localhost is a potentially trustworthy origin in Chromium, so a Secure
       // cookie can still be sent to its HTTP endpoint. Promote only legacy,
