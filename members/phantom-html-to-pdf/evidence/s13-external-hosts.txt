@@ -1,0 +1,8 @@
+# External hosts, Session 13 (2026-12-02T21:48:28+00:00)
+## Chromium via the GhostBridge shim (ext.js: page.open https://jsreport.net/img/home.jpg)
+RESOURCE ERROR https://jsreport.net/img/home.jpg code=0 net::ERR_TUNNEL_CONNECTION_FAILED
+STATUS fail
+## curl, same URL, same sandbox
+curl http_code=200
+## Session 12 established: the egress proxy answers Chromium's CONNECT with 403 policy_denied. No relay, forward proxy or credential injection was built (members/html-pdf/evidence/s12-diagnostic-external-host-proxy.txt).
+## The 6 https-proxy tests in the suite only assert numberOfPages == 1 (and, for the wrongwrongXXX.net cases, that the conversion does not error). They pass whether or not the image loads, so a pass does not show the external host was reached.

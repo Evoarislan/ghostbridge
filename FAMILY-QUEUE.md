@@ -147,7 +147,22 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   ever pointed anywhere."
 
 ## 5. phantom-html-to-pdf (youngest corpse)
-- STATUS: NOT VERIFIED (Session 8, 2026-11-21; Session 7 record below). Session 8
+- STATUS: VERIFIED with a stated harness condition (Session 13, 2026-12-02). Receipt
+  rcpt-0006. Own `npm test` (mocha, 36 tests, package files byte-identical
+  before and after): before (bridge at 0e89c1f) 8 pass / 10 fail, 18 of 36
+  reported, twice; after, with proofs/phantom-html-to-pdf-eager-open.js
+  preloaded, 36 pass / 0 fail, 36 of 36 reported, identical in two runs (30
+  non-external pass 30 of 30; the 6 external https tests also pass, but only
+  assert a page count while Chromium is refused by the sandbox proxy, so they
+  prove nothing about the external hosts). Without the preload the suite is
+  unstable on Node 24 (6/11 and 16/4 with the new bridge): the member's tests
+  race `fs.createReadStream` (lazy open since Node 15) against the next
+  test's rmDir, reproduced in pure Node. The one bridge fix: domain-less
+  cookies reach `file:` documents. Open: the bridge prints "chromium
+  disconnected unexpectedly" on an intentional SIGTERM; an intermittent
+  one-test failure in the phantom suite check (also at the Session 12 bridge).
+  Details: members/phantom-html-to-pdf/RESURRECTED.md, SESSION-13-RESULT.md.
+  Earlier: NOT VERIFIED (Session 8, 2026-11-21; Session 7 record below). Session 8
   `npm test`, 2 runs: 12 pass / 7 fail (19 of 36 reported), then 28 pass /
   6 fail (34 of 36 reported). Unstable, with repeated "chromium disconnected
   unexpectedly". The 6 external-https tests are reported separately (run 2:

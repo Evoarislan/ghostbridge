@@ -1,0 +1,5 @@
+# Session 13: phantom-server worker start time (spawn of the shim running serverScript.js to its web-server port accepting), idle VM, warm daemon after round 1
+# tool: s13-tool-workerstart.js; node workerstart.js 4 1 / 4 2 / 3 4
+parallel=1 worker start ms per round: 3312  618  694  619
+parallel=2 worker start ms per round: 3738/3931  1920/1536  2179/1896  1925/2196
+parallel=4 worker start ms per round: 6663/6049/6723/6694  2900/5150/5164/5091  4548/3966/4245/4797

@@ -1,0 +1,115 @@
+
+
+  phantom html to pdf
+    phantom-server
+      ✓ should set number of pages correctly (4245ms)
+      ✓ should create a pdf file (306ms)
+      ✓ should work with multiple phantom paths (3886ms)
+      ✓ should wait for page js execution (400ms)
+      1) should wait for page async js execution
+      ✓ should allow define a custom var name for page js execution (724ms)
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should throw timeout when waiting for page js execution (2184ms)
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: handler error: Protocol error (Runtime.callFunctionOn): Target closed
+      2) should return output with logged phantomjs messages
+      3) should return output with logged console messages
+      ✓ should trim logs for long base64 encoded images (422ms)
+ghostbridge: chromium disconnected unexpectedly
+      4) should allow to inject js files to the page
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: handler error: Protocol error (Runtime.callFunctionOn): Target closed
+      5) should include user defined cookies in http requests
+      ✓ should reject local files (556ms)
+      ✓ should allow local files when allowLocalFilesAccess (563ms)
+    dedicated-process
+      ✓ should set number of pages correctly (2111ms)
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: handler error: Protocol error (Runtime.callFunctionOn): Target closed
+      ✓ should create a pdf file (3717ms)
+      6) should work with multiple phantom paths
+      extra options
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+        ✓ should be able to configure maxLogEntrySize in dedicated-process (3893ms)
+        ✓ should be able to configure maxLogEntrySize in phantom-server
+        ✓ should wait for page js execution
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+        7) should be able to route requests through https proxy with dedicated-process
+        ✓ should wait for page async js execution (2305ms)
+        ✓ should allow define a custom var name for page js execution
+        ✓ should be able to route requests through https proxy with with phantom-server
+ghostbridge: chromium disconnected unexpectedly
+        ✓ should throw timeout when waiting for page js execution
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+        ✓ should be able to route requests through https proxy and handle errors with dedicated-process
+        ✓ should return output with logged phantomjs messages (3207ms)
+        ✓ should return output with logged console messages
+        ✓ should be able to route requests through https proxy and handle errors with phantom-server
+        ✓ should trim logs for long base64 encoded images
+        ✓ should trim logs for long base64 encoded images (1134ms)
+        ✓ should allow to inject js files to the page (690ms)
+        ✓ should include user defined cookies in http requests
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+        8) should be able to route requests through https proxy with parallel call and  phantom-server
+        ✓ should reject local files
+
+
+  27 passing (1m)
+  8 failing
+
+  1) phantom html to pdf phantom-server should wait for page async js execution:
+     Uncaught Error: ENOENT: no such file or directory, open '/home/hatch/gbtmp/s13/package/test/temp/aaebaa71-f83e-40bf-9342-228112f3eb98.pdf'
+  
+
+  2) phantom html to pdf phantom-server should return output with logged phantomjs messages:
+     Error: Timeout
+      at node_modules/phantom-workers/lib/phantomManager.js:116:29
+      at node_modules/phantom-workers/lib/phantomWorker.js:103:24
+      at node_modules/phantom-workers/lib/phantomWorker.js:124:20
+      at Socket.<anonymous> (node_modules/phantom-workers/lib/checkPortStatus.js:45:9)
+      at Socket.emit (node:events:514:28)
+      at TCP.<anonymous> (node:net:362:12)
+
+  3) phantom html to pdf phantom-server should return output with logged console messages:
+     Error: timeout of 15000ms exceeded. Ensure the done() callback is being called in this test.
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+  4) phantom html to pdf phantom-server should allow to inject js files to the page:
+     Error: timeout of 15000ms exceeded. Ensure the done() callback is being called in this test.
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+  5) phantom html to pdf phantom-server should include user defined cookies in http requests:
+     Error: timeout of 15000ms exceeded. Ensure the done() callback is being called in this test.
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+  6) phantom html to pdf dedicated-process should work with multiple phantom paths:
+     Error: timeout of 15000ms exceeded. Ensure the done() callback is being called in this test.
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+  7) phantom html to pdf extra options should be able to route requests through https proxy with dedicated-process:
+     Error: socket hang up
+      at Socket.socketOnEnd (node:_http_client:798:25)
+      at Socket.emit (node:events:526:24)
+      at endReadableNT (node:internal/streams/readable:1783:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+  8) phantom html to pdf extra options should be able to route requests through https proxy with parallel call and  phantom-server:
+     Error: socket hang up
+      at Socket.socketOnEnd (node:_http_client:798:25)
+      at Socket.emit (node:events:526:24)
+      at endReadableNT (node:internal/streams/readable:1783:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+
+
+exit=8

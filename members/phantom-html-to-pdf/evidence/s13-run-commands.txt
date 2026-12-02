@@ -1,0 +1,20 @@
+# Exact commands behind each s13-npm-test-* file (Session 13). Package: phantom-html-to-pdf-0.8.3.tgz extracted to
+# /home/hatch/gbtmp/s13/package, `npm install --ignore-scripts`; 18 package files byte-identical before/after
+# (s13-package-sha256-before.txt / -after.txt). REPO=/home/hatch/workspace/ghostbridge. Node v24.22.1.
+
+s13-npm-test-before-run1.txt, -before-run2.txt   (bridge files at HEAD 0e89c1f, no preload besides the substitute)
+  cd package && GB_PHANTOM_BINARY=$REPO/bin/phantomjs NODE_OPTIONS="-r $REPO/proofs/phantom-html-to-pdf-substitute.js" npm test
+
+s13-npm-test-after-bridge-only-run1.txt, -run2.txt   (Session 13 bridge files, SAME command as above: no eager-open preload)
+  cd package && GB_PHANTOM_BINARY=$REPO/bin/phantomjs NODE_OPTIONS="-r $REPO/proofs/phantom-html-to-pdf-substitute.js" npm test
+
+s13-npm-test-verdict-run1.txt, -run2.txt   (Session 13 bridge files WITH the eager-open preload; this is what the receipt rests on)
+  cd package && GB_PHANTOM_BINARY=$REPO/bin/phantomjs \
+    NODE_OPTIONS="-r $REPO/proofs/phantom-html-to-pdf-substitute.js -r $REPO/proofs/phantom-html-to-pdf-eager-open.js" npm test
+  The preload changes nothing in the bridge or the package. In the mocha process it makes fs.createReadStream open
+  the file synchronously first (the pre-Node-15 timing); see the header of proofs/phantom-html-to-pdf-eager-open.js
+  and s13-race-repro.txt for why.
+
+s13-trace-*: same commands but through mocha directly with the s13-tool-* preload/reporter (s13-tool-run-trace.sh).
+  The "failing run" traces use the HEAD bridge and no eager-open preload; the "passing run" trace uses the Session 13 code and the preload.
+s13-lifetime-worker-browser.txt: run with GB_WARM_IDLE_MS=500 (default is 30000) to make an idle reap visible within seconds.

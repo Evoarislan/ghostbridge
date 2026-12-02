@@ -1,0 +1,9 @@
+# Session 13: the member suite's ReadStream/rmDir race, reproduced in pure Node (no GhostBridge, no PhantomJS)
+# node v24.22.1; tool: s13-tool-race-repro.js (createReadStream in a callback, 1 ms of sync work standing in for mocha's reporter, setImmediate, unlink)
+## idle machine
+iterations 400 ENOENT 317 eager false
+iterations 400 ENOENT 0 eager true
+## 4 busy-loop processes on 4 cores
+iterations 400 ENOENT 271 eager false
+iterations 400 ENOENT 0 eager true
+# eager=false: Node's own lazy open (Node >= 15). eager=true: the open is done first, as proofs/phantom-html-to-pdf-eager-open.js does.

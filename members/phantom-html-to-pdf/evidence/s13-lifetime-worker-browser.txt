@@ -1,0 +1,11 @@
+0.0s conversion 1: ok 1 page {"daemon":1,"chrome":14}
+6.9s after 4 s idle (limit 0.5 s), worker alive, counts {"daemon":1,"chrome":15}
+6.9s conversion 2: ok 1 page
+7.1s worker killed
+ghostbridge: chromium disconnected unexpectedly
+7.6s counts {"daemon":1,"chrome":14}
+8.1s counts {"daemon":1,"chrome":0}
+8.7s counts {"daemon":0,"chrome":0}
+9.2s counts {"daemon":0,"chrome":0}
+9.7s counts {"daemon":0,"chrome":0}
+10.2s counts {"daemon":0,"chrome":0}

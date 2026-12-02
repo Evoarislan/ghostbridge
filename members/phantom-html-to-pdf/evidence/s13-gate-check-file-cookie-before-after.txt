@@ -1,0 +1,4 @@
+# BEFORE (bridge files at HEAD 0e89c1f)
+FILE COOKIE FAIL: ADD got "false false" want "true true"; OPEN1 got "DOC=" want "DOC=test-cookie1=test-value1; test-cookie2=test-value2; own=3"; JAR got "" want "test-cookie1,test-cookie2,late"; OPEN2 got "DOC=" want "DOC=test-cookie1=test-value1; test-cookie2=test-value2; late=x; own=3"; 
+# AFTER (Session 13 code)
+FILE COOKIE OK

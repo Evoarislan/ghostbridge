@@ -1,0 +1,5 @@
+# phantom suite check (--per-file) with the Session 12 bridge files (git stash of gb-page.js and gb-host.js), 3 runs, TOTAL lines only
+run A: TOTAL (files that ran): passed 62, failed 1, skipped 12; files aborted 0 of 7
+run B: TOTAL (files that ran): passed 63, failed 0, skipped 12; files aborted 0 of 7
+run C: TOTAL (files that ran): passed 63, failed 0, skipped 12; files aborted 0 of 7
+# The one failing test in run A is in phantom.test.js (8 passed, 1 failed); the per-file mode does not print its name.

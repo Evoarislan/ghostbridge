@@ -1,0 +1,10 @@
+== idle ==
+dedicated-process cold(first) 2891 ms; warm runs: 1633 1680 1599 1613 1575 ms; median warm 1613
+phantom-server cold(first) 3878 ms; warm runs: 243 253 244 245 203 ms; median warm 244
+== loaded (4 busy-loop processes on 4 cores) ==
+ERR Timeout when executing in phantom
+dedicated-process cold(first) 10024 ms; warm runs: 6102 5799 5604 5576 5589 ms; median warm 5604
+ERR phantom manager could not start all workers..
+ERR connect ECONNREFUSED 127.0.0.1:13222
+ERR socket hang up
+phantom-server cold(first) 5507 ms; warm runs: 5493 1694 913 1096 4590 ms; median warm 1694

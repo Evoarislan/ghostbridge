@@ -1,0 +1,97 @@
+
+
+  phantom html to pdf
+    phantom-server
+      ✓ should set number of pages correctly (4485ms)
+      1) should create a pdf file
+      ✓ should work with multiple phantom paths (4182ms)
+      ✓ should wait for page js execution (520ms)
+      ✓ should wait for page async js execution (457ms)
+      ✓ should allow define a custom var name for page js execution (322ms)
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should throw timeout when waiting for page js execution (2089ms)
+      ✓ should return output with logged phantomjs messages (584ms)
+      ✓ should return output with logged console messages (308ms)
+      ✓ should trim logs for long base64 encoded images (322ms)
+      2) should allow to inject js files to the page
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: handler error: Protocol error (Runtime.callFunctionOn): Target closed
+      3) should include user defined cookies in http requests
+ghostbridge: chromium disconnected unexpectedly
+      4) should reject local files
+ghostbridge: chromium disconnected unexpectedly
+      5) should allow local files when allowLocalFilesAccess
+    dedicated-process
+      ✓ should set number of pages correctly (2704ms)
+      6) should create a pdf file
+      7) should work with multiple phantom paths
+      extra options
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+        ✓ should be able to configure maxLogEntrySize in dedicated-process (7515ms)
+        8) should be able to configure maxLogEntrySize in phantom-server
+        9) should wait for page js execution
+
+  11 passing (40s)
+  9 failing
+
+  1) phantom html to pdf phantom-server should create a pdf file:
+     Uncaught Error: ENOENT: no such file or directory, open '/home/hatch/gbtmp/s13/package/test/temp/19cf3b12-0ab5-44a1-875a-ac94f5173022.pdf'
+  
+
+  2) phantom html to pdf phantom-server should allow to inject js files to the page:
+     Uncaught Error: ENOENT: no such file or directory, open '/home/hatch/gbtmp/s13/package/test/temp/e736d57e-398f-46f8-bb2a-07fc915b78e5.pdf'
+  
+
+  3) phantom html to pdf phantom-server should include user defined cookies in http requests:
+     Error: Timeout
+      at node_modules/phantom-workers/lib/phantomManager.js:116:29
+      at node_modules/phantom-workers/lib/phantomWorker.js:103:24
+      at node_modules/phantom-workers/lib/phantomWorker.js:124:20
+      at Socket.<anonymous> (node_modules/phantom-workers/lib/checkPortStatus.js:45:9)
+      at Socket.emit (node:events:514:28)
+      at TCP.<anonymous> (node:net:362:12)
+
+  4) phantom html to pdf phantom-server should reject local files:
+     Error: Timeout
+      at node_modules/phantom-workers/lib/phantomManager.js:116:29
+      at node_modules/phantom-workers/lib/phantomWorker.js:103:24
+      at node_modules/phantom-workers/lib/phantomWorker.js:124:20
+      at Socket.<anonymous> (node_modules/phantom-workers/lib/checkPortStatus.js:45:9)
+      at Socket.emit (node:events:514:28)
+      at TCP.<anonymous> (node:net:362:12)
+
+  5) phantom html to pdf phantom-server should allow local files when allowLocalFilesAccess:
+     Error: Timeout
+      at node_modules/phantom-workers/lib/phantomManager.js:116:29
+      at node_modules/phantom-workers/lib/phantomWorker.js:103:24
+      at node_modules/phantom-workers/lib/phantomWorker.js:124:20
+      at Socket.<anonymous> (node_modules/phantom-workers/lib/checkPortStatus.js:45:9)
+      at Socket.emit (node:events:514:28)
+      at TCP.<anonymous> (node:net:362:12)
+
+  6) phantom html to pdf dedicated-process should create a pdf file:
+     Uncaught Error: ENOENT: no such file or directory, open '/home/hatch/gbtmp/s13/package/test/temp/9e04673d-1881-4dc0-b494-3d8ffe004521.pdf'
+  
+
+  7) phantom html to pdf dedicated-process should work with multiple phantom paths:
+     Error: timeout of 15000ms exceeded. Ensure the done() callback is being called in this test.
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+  8) phantom html to pdf extra options should be able to configure maxLogEntrySize in phantom-server:
+     Error: Timeout when executing in phantom
+      at Timeout._onTimeout (lib/dedicatedProcessStrategy.js:91:26)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+  9) phantom html to pdf dedicated-process should wait for page js execution:
+     Error: timeout of 15000ms exceeded. Ensure the done() callback is being called in this test.
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+
+
+exit=9
