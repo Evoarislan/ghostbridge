@@ -1,0 +1,10 @@
+## AFTER (Session 12 bridge)
+COOKIE SUBFRAME OK
+rc=0
+LOCAL URL ACCESS OK
+rc=0
+## BEFORE (bridge files at HEAD 6149e19, same checks)
+COOKIE SUBFRAME FAIL: iframe request did not carry exactly A, B, C (saw [""]); 
+rc=1
+LOCAL URL ACCESS FAIL: local-url-access=true: iframe content {"rc":1,"err":"ghostbridge: fatal: TimeoutError: Navigation timeout of 30000 ms exceeded\n    at new Deferred (/home/hatch/workspace/ghostbridge/node_modules/puppeteer-core/lib/cjs/puppeteer/util/Deferred.js:60:34)\n    at Deferred.create (/home/hatch/workspace/ghostbridge/node_modules/puppeteer-core/lib/cjs/puppete"}; 
+rc=(fail, see line above)

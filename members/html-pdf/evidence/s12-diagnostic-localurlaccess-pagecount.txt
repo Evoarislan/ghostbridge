@@ -1,0 +1,12 @@
+# DIAGNOSTIC: the suite's localUrlAccess=true html (iframe to test/multiple-pages.html, 400x100) through html-pdf + shim, Session 12 bridge. Harness: scratch lua-count.js.
+Not allowed to load local resource: file:///home/hatch/gbtmp/s7/html-pdf-repo/test/multiple-pages.html
+localUrlAccess false err null pages 1 bytes 9072
+localUrlAccess true err null pages 1 bytes 15854
+# The test asserts 5 pages. The true-run PDF is larger (iframe content rendered inside its box) but is 1 page.
+# PhantomJS 2.1.1 src/webpage.cpp, fetched from raw.githubusercontent.com/ariya/phantomjs/2.1.1/src/webpage.cpp:
+416:    pageSettings->setAttribute(QWebSettings::FrameFlatteningEnabled, true);
+(output of `curl -sS https://raw.githubusercontent.com/ariya/phantomjs/2.1.1/src/webpage.cpp | grep -n FrameFlatteningEnabled` at about 20:30 UTC this session; a re-fetch while writing this file, about 20 minutes later, timed out after 30 s)
+# With frame flattening the iframe expands to its document height (multiple-pages.html spans 5 pages). Chromium has no frame flattening.
+# Pure-Chromium check (scratch lua-diag.js): file: top page + file: iframe, with and without --allow-file-access-from-files:
+flag false frames 2 iframe body len 10275 pages 1 console []
+flag true frames 2 iframe body len 10275 pages 1 console []

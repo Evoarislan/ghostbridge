@@ -1,0 +1,12 @@
+# Session 12: why 'load external js' fails here (https://code.jquery.com/jquery-2.1.4.min.js). Credentials redacted; none written.
+## curl (honors https_proxy, sends Proxy-Authorization from the env URL):
+HTTP 200
+## Node fetch (NODE_USE_ENV_PROXY=1):
+HTTP 200 at about 20:01 UTC (this session, first check); about 45 minutes later the same command hung past a 30 s timeout while curl still returned 200.
+## Chromium (the bridge's launch args, puppeteer-core page.goto), no proxy flag:
+(net-log on) -> err net::ERR_TUNNEL_CONNECTION_FAILED at https://code.jquery.com/jquery-2.1.4.min.js
+net-log proxy resolution: PROXY hatch-egress-proxy:3128
+net-log CONNECT response: HTTP/1.1 403 Forbidden | Content-Type: application/json | Content-Length: 81 | Connection: close |  | {"detail":"The proxy did not authorize this connection.","error":"policy_denied"}
+## Chromium with explicit --proxy-server=http://hatch-egress-proxy:3128 (what the killed first attempt was testing):
+--proxy-server=http://hatch-egress-proxy:3128 -> err net::ERR_TUNNEL_CONNECTION_FAILED at https://code.jquery.com/jquery-2.1.4.min.js
+## Reading: Chromium already uses the environment proxy (resolved PROXY hatch-egress-proxy:3128) and sends a normal CONNECT. The proxy answers 403 policy_denied, not 407, so Chromium is never asked for credentials. curl gets 200 through the same proxy. This is the sandbox's egress policy for this client, not a bridge defect. Not worked around (no relay, no credential injection): that would bypass the policy.

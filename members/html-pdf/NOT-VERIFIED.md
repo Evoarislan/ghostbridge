@@ -1,5 +1,75 @@
 # html-pdf: NOT VERIFIED (Session 7)
 
+## Session 12 update (2026-12-02): still NOT VERIFIED, no receipt
+
+Method unchanged: `npm test` in the v3.0.1 checkout (bac0f69), dependencies
+installed `--ignore-scripts`, `GB_PHANTOM_BINARY=<repo>/bin/phantomjs` with the
+`proofs/html-pdf-substitute.js` preload. `examples/businesscard/businesscard.pdf`
+was restored from git before every run (the runner does `git checkout --` on it
+first); the verdict runs never reach that test. Checkout (24 tracked files) and
+installed package (13 files) are byte-identical before and after
+(`evidence/s12-*-sha256-before.txt` vs `-after.txt`).
+
+| Run | Pass | Fail | Not run | How it ended |
+| --- | --- | --- | --- | --- |
+| Session 8 record | 39 | 1 | 9 | crash in test 11 (cookies) |
+| Session 12 before (bridge at 6149e19) | 35 | 2 | 12 | crash at test/index.js:194, test 10 `load external js` |
+| Session 12 after, run 1 | 35 | 2 | 12 | same |
+| Session 12 after, run 2 | 35 | 2 | 12 | same, identical to run 1 |
+| Diagnostic only, `load external js` skipped in memory | 44 | 2 | 3 skipped | completes, exit 1 |
+
+`standard` passed in every run. Outputs: `evidence/s12-baseline-before.txt`,
+`s12-npm-test-after-run1.txt`, `s12-npm-test-after-run2.txt`,
+`s12-diagnostic-skip-external-js.txt`.
+
+Fixed this session (shown by the diagnostic run and by gate checks 10d/10e):
+- `load with cookies js`: 3 of 3 pass. Script-set cookies are stored in
+  Chromium with SameSite=None; Secure through CDP `Network.setCookie`, and the
+  jar reports what the script set.
+- `allows local file access with localUrlAccess=true`: the file: iframe now
+  loads (no "Not allowed to load local resource"; the PDF grows from 9072 to
+  15854 bytes). The 5-page assertion still fails (blocker 3).
+
+Remaining blockers:
+
+1. **`load external js` crashes the suite (environment).** The page loads
+   https://code.jquery.com/jquery-2.1.4.min.js. Chromium already uses the
+   environment proxy, and the sandbox proxy answers its CONNECT with
+   `403 {"error":"policy_denied"}`, while curl gets 200
+   (`evidence/s12-diagnostic-external-host-proxy.txt`). The script then throws
+   `jQuery is not defined`, html-pdf returns an error, and the test reads
+   `pdf.filename` on undefined, which kills tape. This is not a bridge defect.
+   It was not worked around: a relay or injected credentials would bypass the
+   egress policy. Session 8 passed this test on 2026-11-21, so a verdict needs a
+   machine where Chromium may reach code.jquery.com.
+2. **`window.callPhantom renders page` (1000 < ms < 2000).** The trace
+   (`evidence/s12-trace-suite-spawns.txt`) shows the warm scope already works
+   the way the fix asked: every spawn in one suite run carries the tape pid,
+   one warm instance serves all `--local-url-access=false` conversions
+   (acquire 3-16 ms after the first), and only the first two concurrent
+   spawns pay the cold start. The callPhantom conversion is warm and still
+   takes 2552 ms (before) and 2456 ms (after). Warm conversions of
+   callback.html measured 2177-2444 ms today, against 1292-1452 ms in
+   Session 8. Session 8's bridge measured the same today (2252-2430 ms), so
+   the machine is the difference, not the code. The time goes to two Node
+   process startups and module loading under memory and IO pressure: about
+   0.9-1.4 s from spawn to a ready host (`evidence/s12-conversion-timing.txt`).
+   Daemon startup is not on this conversion's clock, so the decided remedy
+   (overlap or pre-spawn the daemon) has nothing to act on. Getting under
+   2 s here would need a pre-started host process that takes over stdio from
+   the shim. That is an architecture change the spec does not cover. Logged
+   as a question, not attempted.
+3. **`allows local file access with localUrlAccess=true` expects 5 pages.**
+   PhantomJS 2.1.1 enables frame flattening (`src/webpage.cpp:416`,
+   `FrameFlatteningEnabled, true`), so its 400x100 iframe grows to the
+   5-page document. Chromium has no frame flattening and prints the iframe
+   inside its box: 1 page (`evidence/s12-diagnostic-localurlaccess-pagecount.txt`).
+   Emulating flattening (resizing iframes to their content before render, or
+   always) is a new design call, not one of the three decided fixes. Logged
+   as a question, not attempted.
+
+Session 8 text follows, left as written.
+
 ## Session 8 update (2026-11-21): still NOT VERIFIED, much closer
 
 Same method as Session 7: `npm test` from the v3.0.1 checkout with the

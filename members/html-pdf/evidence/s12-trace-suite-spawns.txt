@@ -1,0 +1,336 @@
+# DIAGNOSTIC trace of one npm test run each (load external js skipped in memory via skip-many.js; not verdict runs).
+# Lines: epoch-ms pid ppid [process] event. Preload: scratch trace-all.js (wraps child_process.spawn, warm.acquire/lease, puppeteer.connect).
+## BEFORE (bridge at HEAD 6149e19)
+1796241926309 pid=7000 ppid=6985 [npm test] start
+1796241926514 pid=7000 ppid=6985 [npm test] spawn sh -c test.js -> child 7013
+1796241926558 pid=7014 ppid=7013 [standard] start
+1796241928272 pid=7014 ppid=7013 [standard] exit 0 alive=1714ms
+1796241928327 pid=7027 ppid=7013 [tape index.js test.js] start
+1796241928567 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7040
+1796241928575 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7046
+1796241928598 pid=7040 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241928607 pid=7046 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241928738 pid=7040 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7058
+1796241928749 pid=7046 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7060
+1796241928772 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241928838 pid=7060 ppid=7046 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241929389 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] spawn node gb-warm.js --daemon 6c42e6113652d61d.json -> child 7076
+1796241929478 pid=7076 ppid=7058 [gb-warm.js --daemon 6c42e6113652d61d.json 7027 chrome","opti] start
+1796241929769 pid=7076 ppid=7058 [gb-warm.js --daemon 6c42e6113652d61d.json 7027 chrome","opti] spawn chrome --allow-pre-commit-input --disable-background-networking --disable-background-timer-throttling -> child 7094
+1796241930591 pid=7060 ppid=7046 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 1148ms
+1796241930630 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 1249ms
+1796241930944 pid=7060 ppid=7046 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 352ms
+1796241931378 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 748ms
+1796241931572 pid=7060 ppid=7046 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 628ms
+1796241931647 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 269ms
+1796241932969 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7331
+1796241933033 pid=7060 ppid=7046 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=4195ms
+1796241933034 pid=7060 ppid=7046 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241933064 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=4292ms
+1796241933064 pid=7058 ppid=7040 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241933132 pid=7046 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7060 exit 1
+1796241933132 pid=7046 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=4525ms
+1796241933139 pid=7331 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241933143 pid=7040 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7058 exit 1
+1796241933144 pid=7040 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=4546ms
+1796241933150 pid=7027 ppid=7013 [tape index.js test.js] child 7046 exit 1
+1796241933233 pid=7027 ppid=7013 [tape index.js test.js] child 7040 exit 1
+1796241933359 pid=7331 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7347
+1796241933581 pid=7347 ppid=7331 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241934054 pid=7347 ppid=7331 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241934057 pid=7347 ppid=7331 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 2ms
+1796241934079 pid=7347 ppid=7331 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 22ms
+1796241934551 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7410
+1796241934563 pid=7347 ppid=7331 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=982ms
+1796241934563 pid=7347 ppid=7331 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241934635 pid=7331 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7347 exit 1
+1796241934635 pid=7331 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1496ms
+1796241934645 pid=7410 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241934650 pid=7027 ppid=7013 [tape index.js test.js] child 7331 exit 1
+1796241934840 pid=7410 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7423
+1796241935077 pid=7423 ppid=7410 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241935546 pid=7423 ppid=7410 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241935550 pid=7423 ppid=7410 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 3ms
+1796241935573 pid=7423 ppid=7410 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 23ms
+1796241936046 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7482
+1796241936060 pid=7423 ppid=7410 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=983ms
+1796241936060 pid=7423 ppid=7410 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241936144 pid=7410 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7423 exit 1
+1796241936146 pid=7410 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1502ms
+1796241936162 pid=7482 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241936163 pid=7027 ppid=7013 [tape index.js test.js] child 7410 exit 1
+1796241936569 pid=7482 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7524
+1796241936673 pid=7524 ppid=7482 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241937098 pid=7524 ppid=7482 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241937101 pid=7524 ppid=7482 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 3ms
+1796241937126 pid=7524 ppid=7482 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 25ms
+1796241938484 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7553
+1796241938499 pid=7524 ppid=7482 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=1826ms
+1796241938500 pid=7524 ppid=7482 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241938545 pid=7482 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7524 exit 1
+1796241938545 pid=7482 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=2383ms
+1796241938547 pid=7553 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241938562 pid=7027 ppid=7013 [tape index.js test.js] child 7482 exit 1
+1796241938666 pid=7553 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7562
+1796241938954 pid=7562 ppid=7553 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241939476 pid=7562 ppid=7553 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 16ms
+1796241939546 pid=7562 ppid=7553 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 69ms
+1796241939604 pid=7562 ppid=7553 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 57ms
+1796241940927 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7631
+1796241940943 pid=7562 ppid=7553 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=1990ms
+1796241940943 pid=7562 ppid=7553 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241940967 pid=7553 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7562 exit 1
+1796241940967 pid=7553 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=2420ms
+1796241940968 pid=7631 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241941036 pid=7027 ppid=7013 [tape index.js test.js] child 7553 exit 1
+1796241941142 pid=7631 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7640
+1796241941392 pid=7640 ppid=7631 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241941919 pid=7640 ppid=7631 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241941921 pid=7640 ppid=7631 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 2ms
+1796241941950 pid=7640 ppid=7631 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 29ms
+1796241942449 pid=7027 ppid=7013 [tape index.js test.js] spawn phantom --local-url-access=false pdf_a4_portrait.js -> child undefined
+1796241942455 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7705
+1796241942457 pid=7640 ppid=7631 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=1065ms
+1796241942457 pid=7640 ppid=7631 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241942474 pid=7631 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7640 exit 1
+1796241942474 pid=7631 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1507ms
+1796241942544 pid=7027 ppid=7013 [tape index.js test.js] child 7631 exit 1
+1796241942562 pid=7705 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241942747 pid=7705 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7718
+1796241942863 pid=7718 ppid=7705 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241943584 pid=7718 ppid=7705 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241943586 pid=7718 ppid=7705 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 2ms
+1796241943607 pid=7718 ppid=7705 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 21ms
+1796241944130 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7778
+1796241944141 pid=7718 ppid=7705 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=1278ms
+1796241944141 pid=7718 ppid=7705 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241944161 pid=7705 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7718 exit 1
+1796241944162 pid=7705 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1600ms
+1796241944253 pid=7027 ppid=7013 [tape index.js test.js] child 7705 exit 1
+1796241944258 pid=7778 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241944455 pid=7778 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7798
+1796241944655 pid=7798 ppid=7778 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241945164 pid=7798 ppid=7778 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241945168 pid=7798 ppid=7778 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 3ms
+1796241945232 pid=7798 ppid=7778 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 64ms
+1796241946273 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7872
+1796241946299 pid=7798 ppid=7778 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=1644ms
+1796241946332 pid=7798 ppid=7778 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241946370 pid=7778 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7798 exit 1
+1796241946370 pid=7778 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=2112ms
+1796241946372 pid=7872 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241946441 pid=7027 ppid=7013 [tape index.js test.js] child 7778 exit 1
+1796241946671 pid=7872 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7911
+1796241946753 pid=7911 ppid=7872 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241947249 pid=7911 ppid=7872 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241947251 pid=7911 ppid=7872 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 2ms
+1796241947273 pid=7911 ppid=7872 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 22ms
+1796241948177 pid=7027 ppid=7013 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 7945
+1796241948241 pid=7945 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796241948245 pid=7911 ppid=7872 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 1 alive=1492ms
+1796241948245 pid=7911 ppid=7872 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 1)
+1796241948258 pid=7872 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7911 exit 1
+1796241948258 pid=7872 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1887ms
+1796241948329 pid=7027 ppid=7013 [tape index.js test.js] child 7872 exit 1
+1796241948360 pid=7945 ppid=7027 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=7027 --local-url-access=false -> child 7954
+1796241948564 pid=7954 ppid=7945 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] start
+1796241949073 pid=7954 ppid=7945 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.acquire took 3ms
+1796241949075 pid=7954 ppid=7945 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] warm.lease took 2ms
+1796241949096 pid=7954 ppid=7945 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] puppeteer.connect took 20ms
+1796241949269 pid=7027 ppid=7013 [tape index.js test.js] exit 1 alive=20943ms
+1796241949282 pid=7000 ppid=6985 [npm test] child 7013 exit 1
+1796241949286 pid=7000 ppid=6985 [npm test] exit 1 alive=22977ms
+1796241949835 pid=7954 ppid=7945 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] exit 0 alive=1271ms
+1796241949836 pid=7954 ppid=7945 [gb-host.js --gb-warm-scope=7027 --local-url-access=false pdf] host exit (code 0)
+1796241949849 pid=7945 ppid=1 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 7954 exit 0
+1796241949849 pid=7945 ppid=1 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 0 alive=1609ms
+1796241949975 pid=7076 ppid=1 [gb-warm.js --daemon 6c42e6113652d61d.json 7027 chrome","opti] child 7094 exit 0
+1796241950032 pid=7076 ppid=1 [gb-warm.js --daemon 6c42e6113652d61d.json 7027 chrome","opti] exit 0 alive=20555ms
+## AFTER (Session 12 bridge)
+1796243769433 pid=47808 ppid=47793 [npm test] start
+1796243769707 pid=47808 ppid=47793 [npm test] spawn sh -c test.js -> child 47826
+1796243769744 pid=47827 ppid=47826 [standard] start
+1796243771089 pid=47827 ppid=47826 [standard] exit 0 alive=1346ms
+1796243771170 pid=47840 ppid=47826 [tape index.js test.js] start
+1796243771337 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 47853
+1796243771341 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 47854
+1796243771372 pid=47853 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243771383 pid=47854 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243771463 pid=47853 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 47871
+1796243771543 pid=47854 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 47877
+1796243771553 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243771578 pid=47877 ppid=47854 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243772040 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] spawn node gb-warm.js --daemon 0126b5f86185eb9b.json -> child 47889
+1796243772072 pid=47889 ppid=47871 [gb-warm.js --daemon 0126b5f86185eb9b.json 47840 chrome","opt] start
+1796243772365 pid=47889 ppid=47871 [gb-warm.js --daemon 0126b5f86185eb9b.json 47840 chrome","opt] spawn chrome --allow-pre-commit-input --disable-background-networking --disable-background-timer-throttling -> child 47902
+1796243773064 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 1031ms
+1796243773066 pid=47877 ppid=47854 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 986ms
+1796243773464 pid=47877 ppid=47854 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 398ms
+1796243773873 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 809ms
+1796243774166 pid=47877 ppid=47854 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 702ms
+1796243774236 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 363ms
+1796243775464 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48149
+1796243775474 pid=47877 ppid=47854 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=3897ms
+1796243775474 pid=47877 ppid=47854 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243775548 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=3995ms
+1796243775549 pid=47871 ppid=47853 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243775570 pid=48149 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243775630 pid=47853 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 47871 exit 1
+1796243775630 pid=47853 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=4258ms
+1796243775644 pid=47854 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 47877 exit 1
+1796243775644 pid=47854 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=4261ms
+1796243775653 pid=47840 ppid=47826 [tape index.js test.js] child 47853 exit 1
+1796243775672 pid=47840 ppid=47826 [tape index.js test.js] child 47854 exit 1
+1796243775834 pid=48149 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48158
+1796243775951 pid=48158 ppid=48149 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243776776 pid=48158 ppid=48149 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 4ms
+1796243776779 pid=48158 ppid=48149 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 3ms
+1796243776848 pid=48158 ppid=48149 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 69ms
+1796243777338 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48221
+1796243777348 pid=48158 ppid=48149 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1397ms
+1796243777348 pid=48158 ppid=48149 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243777429 pid=48149 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48158 exit 1
+1796243777429 pid=48149 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1859ms
+1796243777435 pid=48221 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243777449 pid=47840 ppid=47826 [tape index.js test.js] child 48149 exit 1
+1796243777632 pid=48221 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48230
+1796243777764 pid=48230 ppid=48221 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243778379 pid=48230 ppid=48221 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 4ms
+1796243778382 pid=48230 ppid=48221 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 3ms
+1796243778407 pid=48230 ppid=48221 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 25ms
+1796243778875 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48295
+1796243778930 pid=48230 ppid=48221 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1166ms
+1796243778930 pid=48230 ppid=48221 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243778951 pid=48221 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48230 exit 1
+1796243778951 pid=48221 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1517ms
+1796243778970 pid=48295 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243779032 pid=47840 ppid=47826 [tape index.js test.js] child 48221 exit 1
+1796243779350 pid=48295 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48331
+1796243779542 pid=48331 ppid=48295 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243780178 pid=48331 ppid=48295 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 3ms
+1796243780180 pid=48331 ppid=48295 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243780252 pid=48331 ppid=48295 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 72ms
+1796243781784 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48373
+1796243781841 pid=48331 ppid=48295 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=2300ms
+1796243781841 pid=48331 ppid=48295 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243781928 pid=48295 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48331 exit 1
+1796243781929 pid=48295 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=2959ms
+1796243781944 pid=47840 ppid=47826 [tape index.js test.js] child 48295 exit 1
+1796243781954 pid=48373 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243782273 pid=48373 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48421
+1796243782364 pid=48421 ppid=48373 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243782797 pid=48421 ppid=48373 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 4ms
+1796243782799 pid=48421 ppid=48373 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243782818 pid=48421 ppid=48373 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 19ms
+1796243784148 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48453
+1796243784155 pid=48421 ppid=48373 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1791ms
+1796243784156 pid=48421 ppid=48373 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243784170 pid=48373 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48421 exit 1
+1796243784170 pid=48373 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=2217ms
+1796243784240 pid=47840 ppid=47826 [tape index.js test.js] child 48373 exit 1
+1796243784256 pid=48453 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243784433 pid=48453 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48466
+1796243784660 pid=48466 ppid=48453 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243785234 pid=48466 ppid=48453 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 3ms
+1796243785236 pid=48466 ppid=48453 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243785260 pid=48466 ppid=48453 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 24ms
+1796243785745 pid=47840 ppid=47826 [tape index.js test.js] spawn phantom --local-url-access=false pdf_a4_portrait.js -> child undefined
+1796243785753 pid=48466 ppid=48453 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1093ms
+1796243785753 pid=48466 ppid=48453 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243785770 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48532
+1796243785778 pid=48453 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48466 exit 1
+1796243785778 pid=48453 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1522ms
+1796243785844 pid=47840 ppid=47826 [tape index.js test.js] child 48453 exit 1
+1796243785930 pid=48532 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243786245 pid=48532 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48574
+1796243786341 pid=48574 ppid=48532 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243786713 pid=48574 ppid=48532 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 4ms
+1796243786730 pid=48574 ppid=48532 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 17ms
+1796243786753 pid=48574 ppid=48532 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 23ms
+1796243787179 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48603
+1796243787189 pid=48574 ppid=48532 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=848ms
+1796243787190 pid=48574 ppid=48532 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243787260 pid=48532 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48574 exit 1
+1796243787260 pid=48532 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1330ms
+1796243787264 pid=48603 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243787336 pid=47840 ppid=47826 [tape index.js test.js] child 48532 exit 1
+1796243787448 pid=48603 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48612
+1796243787553 pid=48612 ppid=48603 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243788206 pid=48612 ppid=48603 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 3ms
+1796243788208 pid=48612 ppid=48603 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243788229 pid=48612 ppid=48603 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 21ms
+1796243789191 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48693
+1796243789238 pid=48612 ppid=48603 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1685ms
+1796243789239 pid=48612 ppid=48603 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243789270 pid=48693 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243789271 pid=48603 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48612 exit 1
+1796243789271 pid=48603 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=2007ms
+1796243789349 pid=47840 ppid=47826 [tape index.js test.js] child 48603 exit 1
+1796243789462 pid=48693 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48703
+1796243789653 pid=48703 ppid=48693 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243790540 pid=48703 ppid=48693 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 6ms
+1796243790547 pid=48703 ppid=48693 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 7ms
+1796243790594 pid=48703 ppid=48693 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 46ms
+1796243791199 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48770
+1796243791231 pid=48703 ppid=48693 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1578ms
+1796243791231 pid=48703 ppid=48693 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243791256 pid=48693 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48703 exit 1
+1796243791256 pid=48693 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1987ms
+1796243791329 pid=47840 ppid=47826 [tape index.js test.js] child 48693 exit 1
+1796243791340 pid=48770 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243791665 pid=48770 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48807
+1796243791831 pid=48807 ppid=48770 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243792235 pid=48807 ppid=48770 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 3ms
+1796243792237 pid=48807 ppid=48770 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243792260 pid=48807 ppid=48770 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 23ms
+1796243792831 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 48842
+1796243792859 pid=48807 ppid=48770 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1029ms
+1796243792860 pid=48807 ppid=48770 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243792938 pid=48842 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243792970 pid=48770 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48807 exit 1
+1796243792970 pid=48770 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1630ms
+1796243793029 pid=47840 ppid=47826 [tape index.js test.js] child 48770 exit 1
+1796243793054 pid=48842 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 48852
+1796243793172 pid=48852 ppid=48842 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243794172 pid=48852 ppid=48842 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 6ms
+1796243794174 pid=48852 ppid=48842 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243794235 pid=48852 ppid=48842 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 61ms
+1796243794626 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs pdf_a4_portrait.js -> child 48913
+1796243794674 pid=48852 ppid=48842 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1502ms
+1796243794675 pid=48852 ppid=48842 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243794687 pid=48913 ppid=47840 [phantomjs pdf_a4_portrait.js] start
+1796243794751 pid=48842 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 48852 exit 1
+1796243794752 pid=48842 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1814ms
+1796243794836 pid=47840 ppid=47826 [tape index.js test.js] child 48842 exit 1
+1796243794865 pid=48913 ppid=47840 [phantomjs pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js -> child 48922
+1796243795076 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] start
+1796243795875 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] spawn node gb-warm.js --daemon 8c609eea0deb2b32.json -> child 48964
+1796243795906 pid=48964 ppid=48922 [gb-warm.js --daemon 8c609eea0deb2b32.json 47840 chrome","opt] start
+1796243796147 pid=48964 ppid=48922 [gb-warm.js --daemon 8c609eea0deb2b32.json 47840 chrome","opt] spawn chrome --allow-pre-commit-input --disable-background-networking --disable-background-timer-throttling -> child 48977
+1796243797532 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] warm.acquire took 1663ms
+1796243797739 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] warm.lease took 202ms
+1796243797934 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] puppeteer.connect took 195ms
+1796243798731 pid=47840 ppid=47826 [tape index.js test.js] spawn phantomjs --local-url-access=false pdf_a4_portrait.js -> child 49138
+1796243798736 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] exit 1 alive=3661ms
+1796243798736 pid=48922 ppid=48913 [gb-host.js --gb-warm-scope=47840 pdf_a4_portrait.js] host exit (code 1)
+1796243798756 pid=48913 ppid=47840 [phantomjs pdf_a4_portrait.js] child 48922 exit 1
+1796243798756 pid=48913 ppid=47840 [phantomjs pdf_a4_portrait.js] exit 1 alive=4069ms
+1796243798774 pid=47840 ppid=47826 [tape index.js test.js] child 48913 exit 1
+1796243798855 pid=49138 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] start
+1796243799166 pid=49138 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] spawn node gb-host.js --gb-warm-scope=47840 --local-url-access=false -> child 49178
+1796243799341 pid=49178 ppid=49138 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] start
+1796243799855 pid=49178 ppid=49138 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.acquire took 4ms
+1796243799857 pid=49178 ppid=49138 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] warm.lease took 2ms
+1796243799881 pid=49178 ppid=49138 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] puppeteer.connect took 23ms
+1796243800463 pid=49178 ppid=49138 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] exit 1 alive=1122ms
+1796243800463 pid=49178 ppid=49138 [gb-host.js --gb-warm-scope=47840 --local-url-access=false pd] host exit (code 1)
+1796243800535 pid=49138 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] child 49178 exit 1
+1796243800535 pid=49138 ppid=47840 [phantomjs --local-url-access=false pdf_a4_portrait.js] exit 1 alive=1680ms
+1796243800576 pid=47840 ppid=47826 [tape index.js test.js] child 49138 exit 1
+1796243800577 pid=47840 ppid=47826 [tape index.js test.js] exit undefined alive=29407ms
+1796243800693 pid=47808 ppid=47793 [npm test] child 47826 exit 1
+1796243800852 pid=47808 ppid=47793 [npm test] exit 1 alive=31419ms
+1796243801848 pid=48964 ppid=1 [gb-warm.js --daemon 8c609eea0deb2b32.json 47840 chrome","opt] child 48977 exit 0
+1796243801859 pid=47889 ppid=1 [gb-warm.js --daemon 0126b5f86185eb9b.json 47840 chrome","opt] child 47902 exit 0
+1796243801864 pid=48964 ppid=1 [gb-warm.js --daemon 8c609eea0deb2b32.json 47840 chrome","opt] exit 0 alive=5958ms
+1796243801948 pid=47889 ppid=1 [gb-warm.js --daemon 0126b5f86185eb9b.json 47840 chrome","opt] exit 0 alive=29876ms

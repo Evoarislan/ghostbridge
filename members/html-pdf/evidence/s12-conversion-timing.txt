@@ -1,0 +1,33 @@
+# Session 12 callback.html conversion timing (test/callback.html, renderDelay manual, sequential in one Node process, the suite's warm-scope shape).
+# Harness: node conv-timing.js N (scratch; html-pdf lib from the v3.0.1 checkout, substitute preload).
+## BEFORE, bridge at HEAD 6149e19 (two runs of 5)
+callback.html ms: 4018, 2417, 2298, 2282, 2177
+callback.html ms: 3420, 2274, 2344, 2444, 2242
+## Session 8 bridge (git archive d18bd75), same harness, today (two runs of 5)
+callback.html ms: 3708, 2359, 2327, 2326, 2335
+callback.html ms: 3568, 2252, 2430, 2401, 2378
+## AFTER, Session 12 bridge (three runs of 5)
+callback.html ms: 3387, 2326, 2296, 2277, 2336
+callback.html ms: 3365, 2208, 2322, 2177, 2388
+callback.html ms: 3573, 2286, 2341, 2391, 2440
+## In-suite spawn -> exit of the callPhantom conversion (6th spawn), from s12-trace-suite-spawns.txt: before 2552 ms, after 2456 ms
+## Machine at measurement: MemAvailable about 1.1 GB of 7.9 GB, swap 380 MB used, /proc/pressure/io full avg300 7-8%
+## Empty-script shim spawns (node proofs/spawn-timing.js 5 empty.js), bridge at HEAD, today
+round 1: cold 1893 ms (exit 0), warm 2202 ms (exit 0)  <- warm instance starts here
+round 2: cold 2636 ms, warm 762 ms
+round 3: cold 2167 ms, warm 659 ms
+round 4: cold 2240 ms, warm 739 ms
+round 5: cold 2244 ms, warm 862 ms
+cold: median 2240 ms; warm first spawn 2202 ms; warm repeat spawns median 751 ms (Session 8: 627 ms)
+## Where a warm callback.html conversion spends its time (instrumented scratch copy of the HEAD host:
+## timestamps at module load, server listen, browser connected, and each sync-channel op; 3 consecutive warm conversions)
+## ms after html-pdf spawned the shim:
+##   host modules loaded (puppeteer-core etc.):  881 / 1148 / 1408
+##   connected to warm Chromium (lease+connect):  985 / 1216 / 1475
+##   page.setContent issued:                     1146 / 1277 / 1540
+##   evaluate after callPhantom (page waits 1 s): 2173 / 2316 / 2606
+##   PDF streamed, html-pdf callback:            2294 / 2543 / 2820
+## Host process clock at "modules loaded": 638-972 ms (node bootstrap + require); shim process start + spawn: about 240-440 ms.
+## Same require of puppeteer-core in an idle shell: 174 ms; bare `node -e 0`: 83-97 ms.
+## Variants tried in scratch only (not landed): host required in-process by the shim instead of spawned
+## (saves one node startup): 2041-2316 ms warm; NODE_COMPILE_CACHE: 40-100 ms saved per spawn. Neither reaches < 2000 ms today.

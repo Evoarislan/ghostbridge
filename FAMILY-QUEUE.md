@@ -101,7 +101,19 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   (webpage, system.args, phantom globals).
 
 ## 4. html-pdf (HTML to PDF)
-- STATUS: NOT VERIFIED (Session 8, 2026-11-21; Session 7 record below). Session 8
+- STATUS: NOT VERIFIED (Session 12, 2026-12-02). No receipt. `npm test`, 2
+  identical after runs: 35 pass, 2 fail, 12 not run, crash at
+  test/index.js:194 (`load external js`: the sandbox proxy denies Chromium's
+  CONNECT to code.jquery.com, 403 policy_denied; environment, not bridge).
+  Before (bridge at 6149e19): the same 35/2/12. A diagnostic run with that
+  test skipped in memory: 44 pass, 2 fail. Fixed: cookies on the iframe
+  request (test passes 3/3) and file: iframes in a localUrlAccess setContent
+  page (they load). Still failing: callPhantom timing (warm conversions
+  2177-2444 ms today; the warm scope is already shared, so the cost is
+  per-spawn process startup under memory pressure) and the 5-page
+  localUrlAccess assertion (needs PhantomJS frame flattening, a new design
+  call). Details: members/html-pdf/NOT-VERIFIED.md, SESSION-12-RESULT.md.
+  Session 8 (2026-11-21; Session 7 record below). Session 8
   `npm test`, 2 identical runs: 39 pass, 1 fail, 9 not run, crash in test 11
   (`load with cookies js`: SameSite cookie dropped on the iframe request).
   Remaining: callPhantom timing (still outside 1-2 s on the cold first
