@@ -207,6 +207,11 @@ out=$(node test/local-url-access-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^LOCAL URL ACCESS OK"; then ok "local-url-access file: subframes of setContent"; else bad "local-url-access check (rc=$rc): $out"; fi
 
+# 10f. domain-less cookies reach the file: page a script opens (Session 13, phantom-html-to-pdf)
+out=$(node test/file-cookie-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^FILE COOKIE OK"; then ok "domain-less cookies in file: documents"; else bad "file-cookie check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'

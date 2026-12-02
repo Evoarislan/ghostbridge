@@ -688,10 +688,21 @@ async function cookieOp(ctx, p) {
         const mapped = shadow && shadow.get(cookieKey(c.name, c.domain, c.path));
         if (mapped) o.secure = mapped.secure;
         return o;
-      });
+      }).concat(Array.from((ctx.fileCookies || new Map()).values()).map((c) => ({ name: c.name, value: c.value, domain: '', path: c.path, httponly: false, secure: false })));
     }
     case 'add': {
       const c = p.cookie || {};
+      if (c.name && !c.domain && c.value != null) {
+        // No domain (Session 13, phantom-html-to-pdf `include user defined cookies`): PhantomJS adds the
+        // cookie under the page's URL, which is about:blank before page.open, and the cookie then shows
+        // in the file: page it opens (document.cookie). Chromium keeps no cookies for file: URLs
+        // (Network.setCookie refuses them, and --enable-file-cookies has no effect in this build), so
+        // such a cookie is held here and served to file: documents by installFileCookies().
+        if (!ctx.fileCookies) ctx.fileCookies = new Map();
+        const path = c.path || '/';
+        ctx.fileCookies.set(String(c.name) + '\n' + path, { name: String(c.name), value: String(c.value), path });
+        return true;
+      }
       if (!c.name || !c.domain) return false; // PhantomJS needs at least a name and a domain
       const req = { name: String(c.name), value: String(c.value == null ? '' : c.value), domain: String(c.domain), path: c.path || '/', secure: !!c.secure, httpOnly: !!(c.httponly || c.httpOnly) };
       const exp = expirySeconds(c);
@@ -708,9 +719,11 @@ async function cookieOp(ctx, p) {
     case 'clear':
       await cdp.send('Network.clearBrowserCookies');
       if (ctx.cookieShadow) ctx.cookieShadow.clear();
+      if (ctx.fileCookies) ctx.fileCookies.clear();
       return true;
     case 'delete': {
       let n = 0;
+      for (const [k, c] of Array.from((ctx.fileCookies || new Map()).entries())) if (c.name === p.name) { ctx.fileCookies.delete(k); n++; }
       for (const c of await all()) {
         if (c.name === p.name) {
           await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
@@ -746,6 +759,35 @@ async function cookieOp(ctx, p) {
     default:
       throw new Error('unknown cookie op ' + p.fn);
   }
+}
+
+// Domain-less cookies reach file: documents as document.cookie (Session 13). Installed before each
+// page.open of a file: URL: a document-start script replaces document.cookie in file: documents only,
+// seeded from the jar's domain-less cookies; the setter keeps its own writes for that document. The
+// previous open's script is removed first, so the page always carries the jar as of its latest open.
+async function installFileCookies(ctx, entry, url) {
+  if (entry.fileCookieScript) {
+    try { await entry.page.removeScriptToEvaluateOnNewDocument(entry.fileCookieScript); } catch { /* page gone */ }
+    entry.fileCookieScript = null;
+  }
+  if (!/^file:/i.test(String(url)) || !ctx.fileCookies || ctx.fileCookies.size === 0) return;
+  const seed = Array.from(ctx.fileCookies.values()).map((c) => [c.name, c.value]);
+  const src = '(' + function (seed) {
+    if (location.protocol !== 'file:') return;
+    var jar = new Map(seed);
+    Object.defineProperty(Document.prototype, 'cookie', {
+      configurable: true,
+      get: function () { return Array.from(jar, function (e) { return e[0] + '=' + e[1]; }).join('; '); },
+      set: function (v) {
+        var kv = String(v).split(';')[0];
+        var i = kv.indexOf('=');
+        if (i < 0) return;
+        jar.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim());
+      },
+    });
+  } + ')(' + JSON.stringify(seed) + ')';
+  const r = await entry.page.evaluateOnNewDocument(src);
+  entry.fileCookieScript = r && r.identifier;
 }
 
 // ---- sync-channel page ops ----
@@ -922,4 +964,4 @@ function startIncludeJs(ctx, payload, dispatch) {
   return true;
 }
 
-module.exports = { evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, removeContentFiles, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };
+module.exports = { evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, installFileCookies, removeContentFiles, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };

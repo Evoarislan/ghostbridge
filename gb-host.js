@@ -418,6 +418,7 @@ async function handleChannel(req, res, ctx) {
           try { entry.urlAliases = { [new URL(url).href]: payload.url }; } catch { entry.urlAliases = null; }
         } else entry.urlAliases = null;
         await pageSupport.applyConfig(ctx, pageId);
+        await pageSupport.installFileCookies(ctx, entry, url);
         if (http && (http.method !== 'GET' || http.headers)) {
           await pageSupport.ensureIntercept(ctx, pageId, entry);
           let href = url;
