@@ -624,8 +624,17 @@ async function closeTarget(ctx, pageId) {
 // One jar for the default browser context, read and written over CDP from the
 // runtime page's session.
 
-function toPhantomCookie(c) {
+function cookieKey(c) {
+  return [String(c.name), String(c.domain).replace(/^\\./, '').toLowerCase(), c.path || '/'].join('\\0');
+}
+
+function toPhantomCookie(c, legacyLocalCookies) {
   const o = { name: c.name, value: c.value, domain: c.domain, path: c.path, httponly: !!c.httpOnly, secure: !!c.secure };
+  // Chromium requires SameSite=None;Secure for cross-site iframe cookies.
+  // GhostBridge may internally promote a legacy localhost cookie to meet that
+  // rule; keep the PhantomJS-facing secure flag as the caller supplied it.
+  const legacy = legacyLocalCookies && legacyLocalCookies.get(cookieKey(c));
+  if (legacy && legacy.value === c.value && c.sameSite === 'None' && c.secure) o.secure = legacy.secure;
   if (c.expires > 0) { o.expiry = c.expires; o.expires = new Date(c.expires * 1000).toUTCString(); }
   return o;
 }
@@ -644,22 +653,41 @@ async function cookieOp(ctx, p) {
   const all = async () => (await cdp.send('Network.getAllCookies')).cookies;
   switch (p.fn) {
     case 'get':
-      return (await all()).map(toPhantomCookie);
+      return (await all()).map((c) => toPhantomCookie(c, ctx.legacyLocalCookies));
     case 'add': {
       const c = p.cookie || {};
       if (!c.name || !c.domain) return false; // PhantomJS needs at least a name and a domain
-      const req = { name: String(c.name), value: String(c.value == null ? '' : c.value), domain: String(c.domain), path: c.path || '/', secure: !!c.secure, httpOnly: !!(c.httponly || c.httpOnly) };
+      const domain = String(c.domain);
+      const localHttpCookie = domain.replace(/^\\./, '').toLowerCase() === 'localhost' && !c.secure;
+      const req = { name: String(c.name), value: String(c.value == null ? '' : c.value), domain, path: c.path || '/', secure: !!c.secure, httpOnly: !!(c.httponly || c.httpOnly) };
+      // localhost is a potentially trustworthy origin in Chromium, so a Secure
+      // cookie can still be sent to its HTTP endpoint. Promote only legacy,
+      // non-Secure localhost cookies so cross-site iframe requests retain the
+      // pre-SameSite PhantomJS behavior without changing other cookie domains.
+      if (localHttpCookie) { req.secure = true; req.sameSite = 'None'; }
       const exp = expirySeconds(c);
       if (exp !== undefined) req.expires = exp;
-      return !!(await cdp.send('Network.setCookie', req)).success;
+      const success = !!(await cdp.send('Network.setCookie', req)).success;
+      if (success) {
+        if (!ctx.legacyLocalCookies) ctx.legacyLocalCookies = new Map();
+        const key = cookieKey(req);
+        if (localHttpCookie) ctx.legacyLocalCookies.set(key, { value: req.value, secure: false });
+        else ctx.legacyLocalCookies.delete(key);
+      }
+      return success;
     }
     case 'clear':
       await cdp.send('Network.clearBrowserCookies');
+      if (ctx.legacyLocalCookies) ctx.legacyLocalCookies.clear();
       return true;
     case 'delete': {
       let n = 0;
       for (const c of await all()) {
-        if (c.name === p.name) { await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path }); n++; }
+        if (c.name === p.name) {
+          await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
+          if (ctx.legacyLocalCookies) ctx.legacyLocalCookies.delete(cookieKey(c));
+          n++;
+        }
       }
       return n > 0;
     }
@@ -672,7 +700,10 @@ async function cookieOp(ctx, p) {
       if (host) {
         for (const c of await all()) {
           const d = String(c.domain).replace(/^\./, '');
-          if (host === d || host.endsWith('.' + d)) await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
+          if (host === d || host.endsWith('.' + d)) {
+            await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
+            if (ctx.legacyLocalCookies) ctx.legacyLocalCookies.delete(cookieKey(c));
+          }
         }
       }
       let ok = true;
