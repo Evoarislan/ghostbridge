@@ -11,7 +11,8 @@
 //  - A warm instance belongs to one parent process (the shim passes its own
 //    parent pid) and one set of Chromium flags. Another parent, or the same
 //    parent with other flags (--ignore-ssl-errors, --web-security), gets its
-//    own instance. Nothing is shared between unrelated process trees.
+//    own instance (--local-url-access too, since Session 12: it adds a Chromium flag).
+//    Nothing is shared between unrelated process trees.
 //  - Every run gets its own fresh browser context (own cookie jar, storage, HTTP
 //    cache, pages), made for it and never handed to another run. Nothing a run
 //    creates outlives it: the run closes its contexts on exit, and the daemon
@@ -47,7 +48,8 @@ function stateDir() {
 
 function warmKey(scopePid, exec, options) {
   return crypto.createHash('sha1')
-    .update([scopePid, exec, !!options.ignoreSslErrors, options.webSecurity === false ? 'nows' : 'ws'].join('|'))
+    .update([scopePid, exec, !!options.ignoreSslErrors, options.webSecurity === false ? 'nows' : 'ws',
+      options.localUrlAccess === false ? 'nolua' : 'lua'].join('|'))
     .digest('hex').slice(0, 16);
 }
 

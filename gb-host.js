@@ -687,6 +687,7 @@ async function closeBrowser(ctx) {
   } else {
     await ctx.browser.close();
   }
+  pageSupport.removeContentFiles(ctx); // setContent temp files go with the run's pages
 }
 
 function terminate(ctx, code, opts) {

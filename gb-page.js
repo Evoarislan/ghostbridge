@@ -603,6 +603,25 @@ function responseInfo(res, stage) {
   };
 }
 
+// Temp files for setContent html served from a file: URL (see 'setContent'). One
+// directory per run, removed when the run's contexts are released (removeContentFiles,
+// gb-host.js) and, as a backstop, when the process exits.
+function contentFile(ctx, pageId) {
+  const fs = require('fs');
+  if (!ctx.contentDir) {
+    ctx.contentDir = fs.mkdtempSync(require('path').join(require('os').tmpdir(), 'gb-content-'));
+    process.once('exit', () => removeContentFiles(ctx));
+  }
+  ctx.contentSeq = (ctx.contentSeq || 0) + 1;
+  return require('path').join(ctx.contentDir, 'page-' + pageId + '-' + ctx.contentSeq + '.html');
+}
+
+function removeContentFiles(ctx) {
+  if (!ctx.contentDir) return;
+  try { require('fs').rmSync(ctx.contentDir, { recursive: true, force: true }); } catch { /* best effort */ }
+  ctx.contentDir = null;
+}
+
 // The frame PhantomJS operations act on: the one chosen with switchToFrame,
 // else the main frame.
 function frameOf(entry) {
@@ -630,6 +649,25 @@ function toPhantomCookie(c) {
   return o;
 }
 
+// Cookies a script sets reach Chromium as SameSite=None; Secure (Session 12). PhantomJS has
+// no SameSite concept and sends a script-set cookie on every request of its page,
+// subframes included; Chromium treats an attribute-less cookie as Lax, so a cookie set for a
+// setContent() (about:blank) page is withheld from the page's cross-site iframe requests.
+// Chromium accepts SameSite=None only with Secure, and sends Secure cookies over plain http
+// only to potentially trustworthy hosts (localhost, loopback), so the mapping is applied to
+// those hosts and to cookies the script already marked secure. Any other cookie is stored
+// as before: forcing Secure there would stop it being sent on http pages at all.
+// The jar the script sees (cookieShadow) keeps what the script set: `secure` is reported as
+// the script gave it, not as Chromium stores it.
+function trustworthyHost(domain) {
+  const d = String(domain).replace(/^\./, '').toLowerCase();
+  return d === 'localhost' || d.endsWith('.localhost') || d === '::1' || d === '[::1]' || /^127(\.\d{1,3}){3}$/.test(d);
+}
+
+function cookieKey(name, domain, path) {
+  return [name, String(domain).replace(/^\./, '').toLowerCase(), path].join('\n');
+}
+
 function expirySeconds(c) {
   let e = c.expiry != null ? c.expiry : c.expires;
   if (e == null) return undefined;
@@ -643,23 +681,42 @@ async function cookieOp(ctx, p) {
   const cdp = ctx.cookieSession;
   const all = async () => (await cdp.send('Network.getAllCookies')).cookies;
   switch (p.fn) {
-    case 'get':
-      return (await all()).map(toPhantomCookie);
+    case 'get': {
+      const shadow = ctx.cookieShadow;
+      return (await all()).map((c) => {
+        const o = toPhantomCookie(c);
+        const mapped = shadow && shadow.get(cookieKey(c.name, c.domain, c.path));
+        if (mapped) o.secure = mapped.secure;
+        return o;
+      });
+    }
     case 'add': {
       const c = p.cookie || {};
       if (!c.name || !c.domain) return false; // PhantomJS needs at least a name and a domain
       const req = { name: String(c.name), value: String(c.value == null ? '' : c.value), domain: String(c.domain), path: c.path || '/', secure: !!c.secure, httpOnly: !!(c.httponly || c.httpOnly) };
       const exp = expirySeconds(c);
       if (exp !== undefined) req.expires = exp;
-      return !!(await cdp.send('Network.setCookie', req)).success;
+      const scriptSecure = req.secure;
+      const key = cookieKey(req.name, req.domain, req.path);
+      if (!ctx.cookieShadow) ctx.cookieShadow = new Map();
+      if (scriptSecure || trustworthyHost(req.domain)) { req.sameSite = 'None'; req.secure = true; }
+      const ok = !!(await cdp.send('Network.setCookie', req)).success;
+      if (ok && req.sameSite) ctx.cookieShadow.set(key, { secure: scriptSecure });
+      else ctx.cookieShadow.delete(key);
+      return ok;
     }
     case 'clear':
       await cdp.send('Network.clearBrowserCookies');
+      if (ctx.cookieShadow) ctx.cookieShadow.clear();
       return true;
     case 'delete': {
       let n = 0;
       for (const c of await all()) {
-        if (c.name === p.name) { await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path }); n++; }
+        if (c.name === p.name) {
+          await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
+          if (ctx.cookieShadow) ctx.cookieShadow.delete(cookieKey(c.name, c.domain, c.path));
+          n++;
+        }
       }
       return n > 0;
     }
@@ -672,7 +729,10 @@ async function cookieOp(ctx, p) {
       if (host) {
         for (const c of await all()) {
           const d = String(c.domain).replace(/^\./, '');
-          if (host === d || host.endsWith('.' + d)) await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
+          if (host === d || host.endsWith('.' + d)) {
+            await cdp.send('Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path });
+            if (ctx.cookieShadow) ctx.cookieShadow.delete(cookieKey(c.name, c.domain, c.path));
+          }
         }
       }
       let ok = true;
@@ -761,7 +821,18 @@ async function handlePageOp(ctx, payload) {
     }
     case 'setContent': {
       entry.frame = null;
-      if (!a.url) {
+      if (!a.url && ctx.options.localUrlAccess !== false && /\bfile:/i.test(a.html)) {
+        // --local-url-access=true (Session 12, html-pdf `allows local file access with
+        // localUrlAccess=true`): PhantomJS loads file: subframes of a setContent page.
+        // Chromium refuses them from an about:blank document ("Not allowed to load local
+        // resource"), so html that references a file: URL is written to a temp file and
+        // the page is navigated to that file: URL. Other html, and every run with
+        // --local-url-access=false, keep the plain setContent path below.
+        const file = contentFile(ctx, pageId);
+        require('fs').writeFileSync(file, a.html);
+        entry.navigating = true;
+        try { await page.goto(require('url').pathToFileURL(file).href, { waitUntil: 'load', timeout: 30000 }); } finally { entry.navigating = false; }
+      } else if (!a.url) {
         await page.setContent(a.html, { waitUntil: 'load' });
       } else {
         // Serve the html for `url` so location/origin are that url (iframes, relative links).
@@ -851,4 +922,4 @@ function startIncludeJs(ctx, payload, dispatch) {
   return true;
 }
 
-module.exports = { evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };
+module.exports = { evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, removeContentFiles, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };

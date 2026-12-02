@@ -197,6 +197,16 @@ out=$(node test/casper-surfaces-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CASPER SURFACES OK"; then ok "casperjs runtime surfaces"; else bad "casper-surfaces check (rc=$rc): $out"; fi
 
+# 10d. script-set cookies reach a setContent page's cross-site iframe; the jar reports what the script set (Session 12, html-pdf)
+out=$(node test/cookie-subframe-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^COOKIE SUBFRAME OK"; then ok "script-set cookies on subframe requests"; else bad "cookie-subframe check (rc=$rc): $out"; fi
+
+# 10e. --local-url-access: file: iframes of a setContent page load when on, plain path when off, temp files removed (Session 12, html-pdf)
+out=$(node test/local-url-access-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^LOCAL URL ACCESS OK"; then ok "local-url-access file: subframes of setContent"; else bad "local-url-access check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'

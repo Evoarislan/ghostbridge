@@ -44,7 +44,10 @@ function launchArgs(options) {
   return ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable']
     .concat(options.ignoreSslErrors ? ['--ignore-certificate-errors'] : [])
     // --web-security=false (PhantomJS: no same-origin policy). Puppeteer always passes --user-data-dir, which this flag needs.
-    .concat(options.webSecurity === false ? ['--disable-web-security'] : []);
+    .concat(options.webSecurity === false ? ['--disable-web-security'] : [])
+    // --local-url-access=true (the PhantomJS default): file: documents may load and read other
+    // file: URLs, as QtWebKit's LocalContentCanAccessFileUrls allowed (Session 12, html-pdf).
+    .concat(options.localUrlAccess !== false ? ['--allow-file-access-from-files'] : []);
 }
 
 module.exports = { findExecutable, launchArgs };
