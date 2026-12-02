@@ -16,11 +16,24 @@ unmodified PhantomJS examples that run green (see below).
 
 ## The family
 
-GhostBridge targets a family of eight npm packages and projects built on
-PhantomJS (`phantomjs-prebuilt`, `phantom`, `karma-phantomjs-launcher`,
-`html-pdf`, `phantom-html-to-pdf`, `node-webshot`, `spooky`, `casperjs`).
-**Eight ghosts. One bridge.** None of the eight has been verified yet; the
-queue and what "verified" will mean for each are in `FAMILY-QUEUE.md`.
+GhostBridge targets eight legacy npm packages and projects built on PhantomJS.
+
+**Four of eight family members have verified results**, with compatibility claims explicitly scoped to the evidence:
+
+- `phantomjs-prebuilt` — scoped verified
+- `phantom` — verified
+- `karma-phantomjs-launcher` — verified
+- `node-webshot` — scoped verified
+
+The remaining four (`html-pdf`, `phantom-html-to-pdf`, `spooky`, and
+`casperjs`) are not verified.
+
+Verification results, known limitations, and test evidence are documented in
+`FAMILY-QUEUE.md`, individual member reports, and the hash-chained receipt
+log at `receipts/bridge-core.jsonl`.
+
+A scoped verification is not a full-suite pass. See each member's report for
+the precise compatibility surface and outstanding gaps.
 
 ## Architecture (binding)
 
