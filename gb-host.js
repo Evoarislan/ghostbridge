@@ -283,10 +283,16 @@ async function main() {
     if (!state.terminating) terminate(ctx, 1);
   });
 
-  await ctx.runtimePage.goto(init.origin + '/' + TOKEN + '/runtime.html', {
+  // runtime.html's load includes the user script's synchronous top-level (it is a plain
+  // <script> tag), and PhantomJS puts no bound on that. The bound here is on silence: the
+  // load fails only after 30 s with no channel traffic. A top-level that keeps calling the
+  // bridge (CasperJS's patched require makes dozens of fs round trips per module, slow on a
+  // loaded machine) runs to its end (Session 14 R2).
+  ctx.state.lastActivity = Date.now();
+  await untilIdleFails(ctx, ctx.runtimePage.goto(init.origin + '/' + TOKEN + '/runtime.html', {
     waitUntil: 'load',
-    timeout: 30000,
-  });
+    timeout: 0,
+  }), 30000, 'runtime page load');
 
   // gb-runtime.js declares ready; then the user-script tag runs.
   await waitUntil(() => ctx.runtimePage.evaluate(() => !!window.__gbReady), 10000, 'runtime ready');
@@ -842,6 +848,21 @@ function terminate(ctx, code, opts) {
     try { if (ctx.server) ctx.server.close(); } catch {}
     process.exit(code);
   })();
+}
+
+// Resolves with `p`; rejects once `idleMs` pass with no channel activity (ctx.state.lastActivity).
+function untilIdleFails(ctx, p, idleMs, label) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setInterval(() => {
+      if (!done && Date.now() - ctx.state.lastActivity > idleMs) {
+        done = true; clearInterval(timer);
+        reject(new Error(label + ': no activity for ' + idleMs + ' ms'));
+      }
+    }, 250);
+    p.then((v) => { if (!done) { done = true; clearInterval(timer); resolve(v); } },
+      (e) => { if (!done) { done = true; clearInterval(timer); reject(e); } });
+  });
 }
 
 function waitUntil(fn, timeoutMs, label) {
