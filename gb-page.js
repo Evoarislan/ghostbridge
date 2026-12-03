@@ -528,6 +528,13 @@ async function renderBuffer(page, req) {
   if (type !== 'png' && req.quality != null && req.quality >= 0) {
     opts.quality = Math.min(100, Math.max(0, req.quality | 0));
   }
+  // Page.captureScreenshot waits for a compositor frame, and Chromium produces none for a tab
+  // it holds hidden (document.visibilityState 'hidden'): the render never returned (casper
+  // viewport.js, about 1 run in 3; probe: 'hidden', bringToFront, then the same capture
+  // finished in ~30 ms). A PhantomJS page always paints, so a hidden tab comes to the front
+  // first (Session 14 R3).
+  const hidden = await page.evaluate(() => document.visibilityState === 'hidden').catch(() => false);
+  if (hidden) await page.bringToFront().catch(() => {});
   return Buffer.from(await page.screenshot(opts));
 }
 
