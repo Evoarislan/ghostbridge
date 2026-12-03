@@ -212,6 +212,11 @@ out=$(node test/file-cookie-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^FILE COOKIE OK"; then ok "domain-less cookies in file: documents"; else bad "file-cookie check (rc=$rc): $out"; fi
 
+# 10g. PhantomJS webpage frame surface; frame switch allowed inside onNavigationRequested (Session 14, casperjs)
+out=$(node test/frames-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^FRAMES OK"; then ok "webpage frames API"; else bad "frames check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'
