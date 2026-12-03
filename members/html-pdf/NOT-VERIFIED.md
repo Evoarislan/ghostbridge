@@ -1,5 +1,35 @@
 # html-pdf: NOT VERIFIED (Session 7)
 
+## Session 12b update (2026-12-03): scoped verdict run, still NOT VERIFIED, rcpt-0005 NOT written
+
+Run: the member's own `npm test` with the single test `load external js`
+carved out at harness level by `proofs/html-pdf-skip-external-js.js` (a
+`node -r` preload that registers that one tape test with `test.skip`; used
+together with `proofs/html-pdf-substitute.js`). Member files are untouched.
+The carve-out exists because the sandbox proxy denies Chromium's CONNECT to
+code.jquery.com (403 policy_denied); that is an environment limit, not a
+bridge failure. Load average was about 1.0 to 1.8 (near idle). Tree at
+953969d plus evidence.
+
+| Run | Pass | Fail | Skipped | Evidence |
+| --- | --- | --- | --- | --- |
+| Verdict run 1 | 44 | 2 | `load external js` | `evidence/s12b-final-run1.txt` |
+| Verdict run 2 | 44 | 2 | `load external js` | `evidence/s12b-final-run2.txt` |
+
+The two runs are identical in outcome. The two failures:
+1. `window.callPhantom renders page`, "rendered in response to callPhantom"
+   (lib/pdf.js:144). The warm conversion time exceeds the test's 2000 ms
+   window on this machine even when idle; host Node startup per spawn is the cost.
+2. `allows local file access with localUrlAccess=true`, "Renders a page 5
+   pages as the content is present" (lib/pdf.js:52). PhantomJS flattens
+   iframes into the printed page count; Chromium print has no equivalent, so
+   the flattened page count cannot match. Open design call.
+
+No receipt: the carve-out covered only the external-network test, and these
+two are real remaining failures. Project gate on this tree:
+`evidence/s12b-final-gate-log.txt` (ALL TESTS PASS, 56 PASS lines, 0 FAIL).
+No bridge code changed.
+
 ## Session 12 update (2026-12-02): still NOT VERIFIED, no receipt
 
 Method unchanged: `npm test` in the v3.0.1 checkout (bac0f69), dependencies

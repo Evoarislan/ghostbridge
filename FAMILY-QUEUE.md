@@ -101,7 +101,14 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   (webpage, system.args, phantom globals).
 
 ## 4. html-pdf (HTML to PDF)
-- STATUS: NOT VERIFIED (Session 12, 2026-12-02). No receipt. `npm test`, 2
+- STATUS: NOT VERIFIED (Session 12b, 2026-12-03). No receipt (rcpt-0005 not
+  written). Scoped run with only `load external js` carved out by
+  proofs/html-pdf-skip-external-js.js, 2 identical runs: 44 pass, 2 fail
+  (callPhantom warm conversion exceeds the 2000 ms window even at idle;
+  localUrlAccess 5-page count needs PhantomJS frame flattening, which Chromium
+  print lacks). Gate ALL TESTS PASS. Details: members/html-pdf/NOT-VERIFIED.md,
+  SESSION-12B-RESULT.md.
+  Earlier, Session 12 (2026-12-02). No receipt. `npm test`, 2
   identical after runs: 35 pass, 2 fail, 12 not run, crash at
   test/index.js:194 (`load external js`: the sandbox proxy denies Chromium's
   CONNECT to code.jquery.com, 403 policy_denied; environment, not bridge).
