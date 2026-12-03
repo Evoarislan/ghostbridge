@@ -543,11 +543,13 @@ function headerList(h) {
   return Object.keys(h || {}).map((k) => ({ name: k, value: h[k] }));
 }
 
-async function createTarget(ctx, pageId) {
+async function createTarget(ctx, pageId, adopt) {
   const cfg = getCfg(ctx, pageId);
   let bctx = null;
   let tpage;
-  if (cfg.proxy) {
+  if (adopt) {
+    tpage = adopt; // a popup Chromium already created (adoptPopup)
+  } else if (cfg.proxy) {
     // Chromium sets a proxy per browser context, not per page, so a page with
     // setProxy() lives in its own context (its cookie jar is separate).
     bctx = await ctx.browser.createBrowserContext({ proxyServer: proxyServerArg(cfg.proxy), proxyBypassList: ['<-loopback>'] });
@@ -557,7 +559,7 @@ async function createTarget(ctx, pageId) {
     tpage = (ctx.sparePages && ctx.sparePages.shift()) || await (ctx.context || ctx.browser).newPage();
   }
   const defaultUA = await tpage.evaluate(() => navigator.userAgent);
-  const entry = { page: tpage, defaultUA, context: bctx, frame: null, navigating: false, nextNav: 'Other' };
+  const entry = { page: tpage, defaultUA, context: bctx, frame: null, navigating: false, nextNav: 'Other', popup: !!adopt };
   ctx.targetPages[pageId] = entry;
   ctx.state.openPages++;
   await applyConfig(ctx, pageId);
@@ -776,7 +778,69 @@ async function createTarget(ctx, pageId) {
     if (frame === tpage.mainFrame()) entry.navCommitPending = false;
     if (frame === tpage.mainFrame() && live().onUrlChanged) emit('urlChanged', [frame.url()]);
   });
+  // Popups (window.open, target=_blank links): PhantomJS gives each one a WebPage of its own and
+  // raises the opener's onPageCreated (Session 14 R2, casper popup.js). The popup is Chromium's
+  // real second target, adopted as a bridge page (adoptPopup).
+  await tpage.evaluateOnNewDocument(POPUP_HOLD_SRC);
+  tpage.on('popup', (np) => { adoptPopup(ctx, pageId, np).catch(() => {}); });
+  // A page the page itself closed (window.close() from its opener): PhantomJS raises onClosing.
+  tpage.on('close', () => {
+    if (!entry.popup || entry.closedByScript || ctx.targetPages[pageId] !== entry) return;
+    delete ctx.targetPages[pageId];
+    if (ctx.pageConfigs) delete ctx.pageConfigs[pageId];
+    ctx.state.openPages = Math.max(0, ctx.state.openPages - 1);
+    ctx.dispatch(ctx, pageId, 'closing', null).catch(() => {});
+  });
   return entry;
+}
+
+// window.open(url) in PhantomJS raises onPageCreated before the popup's request goes out, so the
+// script wires the popup's handlers first. Chromium sends the request before the popup target is
+// even reported, so the bridge's page script opens the window on about:blank (no request), leaves
+// the URL on the new window, and adoptPopup starts the navigation once onPageCreated has run.
+// A window that is not new (a reused name), or a noopener open, is opened as asked.
+const POPUP_HOLD_SRC = '(' + function () {
+  var open = window.open;
+  if (typeof open !== 'function') return;
+  window.open = function (url, name, features) {
+    var href = '';
+    try { href = url == null || url === '' ? '' : new URL(String(url), document.baseURI).href; } catch (e) { href = ''; }
+    if (!href || /^(about|javascript):/i.test(href) || /noopener|noreferrer/i.test(String(features || ''))) return open.apply(this, arguments);
+    var w = open.call(this, '', name === undefined ? '_blank' : name, features);
+    if (!w) return w;
+    var fresh = false;
+    try { fresh = w.location.href === 'about:blank' && !w.__gbPopupHref && !w.document.documentElement.innerHTML.replace(/<\/?(head|body)>/g, ''); } catch (e) { fresh = false; }
+    if (fresh) { try { Object.defineProperty(w, '__gbPopupHref', { value: href, configurable: true }); return w; } catch (e) { /* navigate below */ } }
+    try { w.location.href = href; } catch (e) { /* cross-origin window that refuses */ }
+    return w;
+  };
+} + ')();';
+
+async function adoptPopup(ctx, openerId, np) {
+  if (!np || !ctx.targetPages[openerId]) return;
+  const id = 'popup' + (ctx.popupSeq = (ctx.popupSeq || 0) + 1);
+  // The URL a held window.open left on the window (POPUP_HOLD_SRC); none for a link target.
+  let held = null;
+  for (let n = 0; n < 10 && !held; n++) {
+    try { held = await np.evaluate(() => window.__gbPopupHref || null); } catch { held = null; }
+    if (!held) await new Promise((r) => setTimeout(r, 10));
+  }
+  const entry = await createTarget(ctx, id, np);
+  // onPageCreated runs before the popup loads (PhantomJS order); its handlers reach the host as
+  // pageConfig. The runtime can only run it once free, so this may wait for a blocking call.
+  await ctx.dispatchWait(ctx, openerId, 'pageCreated', { id, windowName: await np.evaluate(() => window.name).catch(() => '') }, 15000);
+  if (held) {
+    // A page-started navigation from here on: loadStarted, onNavigationRequested, resource events
+    // and loadFinished follow from the listeners createTarget wired.
+    await np.evaluate((h) => { delete window.__gbPopupHref; window.location.href = h; }, held).catch(() => {});
+    return;
+  }
+  // A link target: the document was requested before the script could see it. Its loadFinished
+  // still comes once, now if the load is over, else from its 'load' event.
+  let state = 'loading';
+  try { state = await np.evaluate(() => document.readyState); } catch { /* navigating */ }
+  if (state === 'complete' && np.url() !== 'about:blank') ctx.emit(id, 'loadFinished', 'success');
+  else entry.pageNav = true;
 }
 
 // Chromium itself fetches the page's icon (/favicon.ico or the <link rel=icon>
@@ -834,6 +898,7 @@ async function closeTarget(ctx, pageId) {
   delete ctx.targetPages[pageId];
   if (ctx.pageConfigs) delete ctx.pageConfigs[pageId];
   if (!entry) return;
+  entry.closedByScript = true;
   ctx.state.openPages = Math.max(0, ctx.state.openPages - 1);
   try { await entry.page.close(); } catch { /* already gone */ }
   try { if (entry.context) await entry.context.close(); } catch { /* already gone */ }
@@ -1023,6 +1088,9 @@ async function handlePageOp(ctx, payload) {
     getCfg(ctx, pageId).proxy = a.url;
     return null;
   }
+  if ((fn === 'url' || fn === 'title' || fn === 'windowName') && !ctx.targetPages[pageId]) {
+    return fn === 'url' ? 'about:blank' : ''; // a page never opened: PhantomJS's empty page
+  }
   if ((fn === 'scrollPosition' || fn === 'setScrollPosition') && !ctx.targetPages[pageId]) {
     // Nothing to scroll before the page first opens (a scrollPosition assignment must not create it).
     return fn === 'scrollPosition' ? { left: 0, top: 0 } : null;
@@ -1052,6 +1120,10 @@ async function handlePageOp(ctx, payload) {
       // (CasperJS mouse.click scrolls the target into view this way, Session 14 R2 click.js).
       await page.evaluate((l, t) => window.scrollTo({ left: l, top: t, behavior: 'instant' }), +a.left || 0, +a.top || 0);
       return null;
+    case 'title':
+      return page.title();
+    case 'windowName':
+      return page.evaluate(() => window.name);
     case 'url': {
       // page.url: the main frame's current URL. Chromium's own error page
       // (chrome-error://) reports the URL that was requested, as the PhantomJS page did.

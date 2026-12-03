@@ -272,6 +272,14 @@
     get: function () { return pageOp(this, 'scrollPosition'); },
     set: function (v) { pageOp(this, 'setScrollPosition', { left: v && v.left, top: v && v.top }); },
   });
+  Object.defineProperty(Webpage.prototype, 'title', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'title'); },
+  });
+  Object.defineProperty(Webpage.prototype, 'windowName', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'windowName'); },
+  });
   Object.defineProperty(Webpage.prototype, 'url', {
     enumerable: true,
     get: function () { return pageOp(this, 'url'); },
@@ -385,6 +393,7 @@
   };
   Webpage.prototype.close = function () {
     if (!__pages[this.__id]) return;
+    if (this.parent) this.parent = null;
     if (typeof this.onClosing === 'function') { try { this.onClosing(this); } catch (e) { /* handler errors do not stop close */ } }
     postSync('closePage', { pageId: this.__id });
     delete __pages[this.__id];
@@ -664,6 +673,22 @@
         if (typeof page.onAlert === 'function') page.onAlert(arg);
       } else if (type === 'error') {
         if (typeof page.onError === 'function') page.onError(arg.message, arg.trace);
+      } else if (type === 'pageCreated') {
+        // A popup the page opened (gb-page.js adoptPopup): its own WebPage, bound to the popup
+        // target the host already holds. `parent` is the opener while the popup is open (CasperJS's
+        // pagestack drops popups whose parent is gone).
+        var np = new Webpage();
+        delete __pages[np.__id];
+        np.__id = arg.id;
+        __pages[arg.id] = np;
+        np.parent = page;
+        if (typeof page.onPageCreated === 'function') page.onPageCreated(np);
+        return true;
+      } else if (type === 'closing') {
+        // The popup closed itself or was closed by its opener: PhantomJS raises onClosing.
+        page.parent = null;
+        delete __pages[pageId];
+        if (typeof page.onClosing === 'function') page.onClosing(page);
       } else if (type === 'confirm') {
         // page.onConfirm(message) -> true accepts. No handler: dismissed, as PhantomJS answers false.
         var ch = page.__handlers.onConfirm;
