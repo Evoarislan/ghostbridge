@@ -217,6 +217,11 @@ out=$(node test/frames-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^FRAMES OK"; then ok "webpage frames API"; else bad "frames check (rc=$rc): $out"; fi
 
+# 10h. CasperJS surfaces, Session 14 Round 2 (page.url, isWebPage sniff, scrollPosition, document status, event order, resourceTimeout, onConfirm/onPrompt)
+out=$(node test/casper-r2-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CASPER R2 OK"; then ok "casper round 2 surfaces"; else bad "casper r2 check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'

@@ -233,7 +233,7 @@
   // Events the host has to watch for (it only wires the ones a script assigned).
   var HOST_EVENTS = ['onResourceRequested', 'onResourceReceived', 'onResourceError',
     'onNavigationRequested', 'onUrlChanged', 'onLoadStarted', 'onCallback', 'onInitialized',
-    'onResourceTimeout'];
+    'onResourceTimeout', 'onConfirm', 'onPrompt'];
   HOST_EVENTS.forEach(function (name) {
     Object.defineProperty(Webpage.prototype, name, {
       enumerable: true,
@@ -664,6 +664,17 @@
         if (typeof page.onAlert === 'function') page.onAlert(arg);
       } else if (type === 'error') {
         if (typeof page.onError === 'function') page.onError(arg.message, arg.trace);
+      } else if (type === 'confirm') {
+        // page.onConfirm(message) -> true accepts. No handler: dismissed, as PhantomJS answers false.
+        var ch = page.__handlers.onConfirm;
+        return typeof ch === 'function' ? !!ch.call(page, arg) : false;
+      } else if (type === 'prompt') {
+        // page.onPrompt(message, defaultValue) -> the text to answer with; a non-string result
+        // (null, undefined) cancels the prompt.
+        var ph = page.__handlers.onPrompt;
+        if (typeof ph !== 'function') return null;
+        var pr = ph.call(page, arg.message, arg.defaultValue);
+        return (typeof pr === 'string' || typeof pr === 'number') ? String(pr) : null;
       } else if (type === 'resourceRequested') {
         var rh = page.__handlers.onResourceRequested;
         var nr = makeNetworkRequest(!!(arg && arg.late));

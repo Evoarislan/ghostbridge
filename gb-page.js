@@ -569,7 +569,7 @@ async function createTarget(ctx, pageId) {
   // evaluate) forever, so settle them at once, then report alerts to
   // page.onAlert. Dismiss happens BEFORE dispatch: the runtime may be
   // blocked on the sync call that triggered the dialog. confirm/prompt
-  // are dismissed (false/null); no onConfirm/onPrompt yet.
+  // go to onConfirm/onPrompt when set, else they are dismissed (false/null).
   tpage.on('dialog', async (d) => {
     const type = d.type(), message = d.message();
     let piggybacked = false;
@@ -579,6 +579,21 @@ async function createTarget(ctx, pageId) {
       // piggyback the alert on that op's response so onAlert fires
       // before the call returns, as in PhantomJS.
       ctx.piggyback.push({ pageId, type: 'alert', arg: message, order: ctx.eventOrder = (ctx.eventOrder || 0) + 1 });
+    }
+    if ((type === 'confirm' && live().onConfirm) || (type === 'prompt' && live().onPrompt)) {
+      // The page is blocked in the dialog until we answer, so the script's handler decides
+      // (Session 14 R2, casper confirm.js / prompt.js). It can only run while the runtime is free:
+      // if a blocking call is in flight (the dialog came from inside it) wait briefly, then
+      // fall back to dismissing, which is also what PhantomJS answers with no handler.
+      let answer;
+      for (let n = 0; n < 75 && ctx.syncInFlight > 0; n++) await new Promise((r) => setTimeout(r, 20));
+      if (ctx.syncInFlight > 0) process.stderr.write('ghostbridge: page.on' + (type === 'confirm' ? 'Confirm' : 'Prompt') + ' not run: the dialog came from inside a blocking call, dismissed\n');
+      else answer = await ctx.dispatchWait(ctx, pageId, type, type === 'confirm' ? message : { message, defaultValue: d.defaultValue() }, 15000);
+      try {
+        if (type === 'confirm') { if (answer === true) await d.accept(); else await d.dismiss(); }
+        else if (typeof answer === 'string') await d.accept(answer); else await d.dismiss();
+      } catch { /* already handled */ }
+      return;
     }
     try { if (type === 'alert') await d.accept(); else await d.dismiss(); } catch { /* already handled */ }
     if (type === 'alert' && !piggybacked) {
