@@ -14,7 +14,7 @@ ok()   { note "PASS: $1"; }
 bad()  { note "FAIL: $1"; echo "FAIL: $1" >&2; fail=1; }
 
 # 1. syntax checks (no Chromium)
-for f in gb-host.js gb-runtime.js gb-chromium.js gb-fs.js gb-page.js gb-warm.js gb-server.js proofs/sync-channel.js proofs/serve-test-page.js bin/phantomjs; do
+for f in gb-host.js gb-runtime.js gb-chromium.js gb-fs.js gb-page.js gb-warm.js gb-server.js gb-child.js proofs/sync-channel.js proofs/serve-test-page.js bin/phantomjs; do
   if node --check "$f" >>"$log" 2>&1; then ok "syntax $f"; else bad "syntax $f"; fi
 done
 
@@ -231,6 +231,11 @@ if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^DEFAULT UA OK"; then ok "de
 out=$(node test/stat-cache-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^STAT CACHE OK"; then ok "fs stat cache is never stale"; else bad "stat-cache check (rc=$rc): $out"; fi
+
+# 10k. child_process.spawn: data/exit events, pid 0 after exit and for a missing executable, kill exit code 15 (Session 14 verdict round, casper wait.js waitForExec)
+out=$(node test/child-process-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CHILD PROCESS OK"; then ok "child_process.spawn works"; else bad "child-process check (rc=$rc): $out"; fi
 
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1

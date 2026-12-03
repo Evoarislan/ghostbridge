@@ -27,6 +27,7 @@ const { createFsHost } = require('./gb-fs.js');
 const pageSupport = require('./gb-page.js');
 const warm = require('./gb-warm.js');
 const { createServerHost } = require('./gb-server.js');
+const { createChildHost } = require('./gb-child.js');
 
 const CONSOLE_DRAIN_MS = +(process.env.GB_CONSOLE_DRAIN_MS || 3000); // upper bound on waiting for console output at exit
 const WATCHDOG_MS = +(process.env.GB_WATCHDOG_MS || 60000);
@@ -171,6 +172,7 @@ async function main() {
   ctx.dispatch = dispatch;
   ctx.dispatchWait = dispatchWait;
   ctx.serverHost = createServerHost(ctx, (id, type, arg) => dispatch(ctx, id, type, arg));
+  ctx.childHost = createChildHost(ctx, (id, type, arg) => dispatch(ctx, id, type, arg));
   // Page events: ride on the reply of a blocking sync op when one is in flight
   // (so they run before that call returns, as PhantomJS would), else dispatch.
   ctx.emit = (pageId, type, arg) => {
@@ -396,6 +398,7 @@ async function handleChannel(req, res, ctx) {
       // Reconstruct the user function in the TARGET page (current frame) and call
       // it with args. The value comes back synchronously to the script because the
       // runtime is blocked on the sync XHR until we respond here.
+      const navSince = target.navRequests;
       const r = await pageSupport.onSelfClosed(ctx, pageId, () => navigationGuard(ctx, target, pageId, payload, (msg || {}).evs, () => {
         if (target.initPaused) {
           // inside page.onInitialized: the page is paused, see gb-page.js evalPaused
@@ -411,6 +414,9 @@ async function handleChannel(req, res, ctx) {
         );
       })) || { value: null };
       if (r.retry) return reply({ ok: false, retry: true, events: r.retry });
+      // The call asked the page to navigate: its onLoadStarted/onNavigationRequested ride on this
+      // reply, as in PhantomJS (gb-page.js whenNavAnnounced; bounded).
+      if (target.whenNavAnnounced) await target.whenNavAnnounced(navSince, 1000);
       return reply({ ok: true, value: r.value });
     } catch (e) {
       return reply({ ok: false, error: e && e.message ? e.message : String(e) });
@@ -562,6 +568,12 @@ async function handleChannel(req, res, ctx) {
     // webserver module (gb-server.js)
     try { return sendJson(res, { ok: true, value: await ctx.serverHost.call(payload) }); }
     catch (e) { return sendJson(res, { ok: false, error: 'webserver: ' + (e && e.message ? e.message : String(e)) }); }
+  }
+
+  if (op === 'proc') {
+    // child_process module (gb-child.js)
+    try { return sendJson(res, { ok: true, value: await ctx.childHost.call(payload) }); }
+    catch (e) { return sendJson(res, { ok: false, error: 'child_process: ' + (e && e.message ? e.message : String(e)) }); }
   }
 
   if (op === 'injectJs') {
@@ -875,6 +887,7 @@ function terminate(ctx, code, opts) {
     }
     try { await closeBrowser(ctx); } catch {}
     try { ctx.serverHost.closeAll(); } catch {}
+    try { ctx.childHost.closeAll(); } catch {}
     try { if (ctx.server) ctx.server.close(); } catch {}
     process.exit(code);
   })();

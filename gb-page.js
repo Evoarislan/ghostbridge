@@ -711,10 +711,33 @@ async function createTarget(ctx, pageId, adopt) {
     (entry.mainWaiters = entry.mainWaiters || []).push(() => { clearTimeout(t); resolve(); });
   });
   const clearResourceTimer = (req) => { const t = resourceTimers.get(req); if (t) { clearTimeout(t); resourceTimers.delete(req); } };
+  // A main-frame navigation the page asked for (form submit, location change, link) is reported by
+  // Chromium (Page.frameRequestedNavigation) before the evaluate that caused it returns, but its
+  // request goes out some 25-90 ms later. PhantomJS raises onLoadStarted/onNavigationRequested
+  // before the script's next step can run; without that, CasperJS's step checker saw no load in
+  // progress and ran the next step with the previous response (casper navigation.js "response is
+  // consistent with the internal page", Session 14 verdict round). The evaluate op waits for the
+  // announcement (whenNavAnnounced, gb-host.js) so the events ride on its reply.
+  entry.navRequests = 0;   // main-frame navigations requested so far
+  entry.navAnnounced = 0;  // ... and how many of them were announced (or ended without a request)
+  const navAnnouncedNow = () => {
+    entry.navAnnounced = entry.navRequests;
+    if (entry.navWaiters) { const w = entry.navWaiters; entry.navWaiters = null; w.forEach((f) => f()); }
+  };
+  tpage._client().on('Page.frameRequestedNavigation', (e) => {
+    if (e.frameId !== frameIdOf(tpage.mainFrame()) || /^(javascript|about):/i.test(String(e.url || ''))) return;
+    entry.navRequests++;
+  });
+  entry.whenNavAnnounced = (since, ms) => new Promise((resolve) => {
+    if (entry.navRequests === since || entry.navAnnounced >= entry.navRequests) return resolve();
+    const t = setTimeout(resolve, ms);
+    (entry.navWaiters = entry.navWaiters || []).push(() => { clearTimeout(t); resolve(); });
+  });
   entry.announceNav = (req) => {
     if (announced.has(req)) return;
     announced.add(req);
     const h = live();
+    if (mainNav(req)) navAnnouncedNow();
     if (mainNav(req) && !entry.navigating) {
       // A main-frame navigation the page started itself (link, form submit,
       // location change): no op is waiting on it, so its 'load' raises loadFinished.
@@ -841,7 +864,7 @@ async function createTarget(ctx, pageId, adopt) {
     entry.whenMainEnded().then(() => emit('loadFinished', 'success'));
   });
   tpage.on('framenavigated', (frame) => {
-    if (frame === tpage.mainFrame()) entry.navCommitPending = false;
+    if (frame === tpage.mainFrame()) { entry.navCommitPending = false; navAnnouncedNow(); }
     if (frame === tpage.mainFrame() && live().onUrlChanged) emit('urlChanged', [frame.url()]);
   });
   // Popups (window.open, target=_blank links): PhantomJS gives each one a WebPage of its own and

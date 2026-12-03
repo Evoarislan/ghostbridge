@@ -696,7 +696,42 @@
 
   var webserver = { create: function () { return new Server(); } };
 
-  var __builtins = { webpage: webpage, system: system, fs: fsMod, webserver: webserver };
+  // ---------------- child_process module (spawn only): the process lives in the host (gb-child.js) ----------------
+  var __procs = {};
+  var __procSeq = 0;
+  function Emitter() { this.__l = {}; }
+  Emitter.prototype.on = Emitter.prototype.addListener = function (ev, fn) { (this.__l[ev] = this.__l[ev] || []).push(fn); return this; };
+  Emitter.prototype.removeListener = function (ev, fn) {
+    var a = this.__l[ev] || [], i = a.indexOf(fn);
+    if (i >= 0) a.splice(i, 1);
+    return this;
+  };
+  Emitter.prototype.emit = function (ev, arg) {
+    var a = (this.__l[ev] || []).slice();
+    for (var i = 0; i < a.length; i++) a[i].call(this, arg);
+    return a.length > 0;
+  };
+  // pid is 0 once the child has exited (CasperJS waitForExec polls `!child.pid`).
+  function spawn(cmd, args) {
+    var child = new Emitter();
+    child.stdout = new Emitter();
+    child.stderr = new Emitter();
+    var id = ++__procSeq;
+    child.pid = postSync('proc', { fn: 'spawn', id: id, cmd: cmd, args: args || [] });
+    child.kill = function (signal) { if (child.pid) postSync('proc', { fn: 'kill', id: id, signal: signal || 'SIGTERM' }); };
+    if (child.pid) __procs[id] = child;
+    return child;
+  }
+  window.__gbProc = function (type, arg) {
+    var child = __procs[arg.id];
+    if (!child) return;
+    if (type === 'stdout') child.stdout.emit('data', arg.data);
+    else if (type === 'stderr') child.stderr.emit('data', arg.data);
+    else if (type === 'exit') { delete __procs[arg.id]; child.pid = 0; child.emit('exit', arg.code); }
+  };
+  var child_process = { spawn: spawn };
+
+  var __builtins = { webpage: webpage, system: system, fs: fsMod, webserver: webserver, child_process: child_process };
 
   function dirOf(filename) {
     if (!filename) return '.';
@@ -721,7 +756,7 @@
     var key = fromDir + '::' + name;
     if (__cache[key]) return __cache[key].exports;
     if (Object.prototype.hasOwnProperty.call(__builtins, name)) return __builtins[name];
-    if (name === 'child_process' || name === 'stream') {
+    if (name === 'stream') {
       throw new Error("GhostBridge skeleton: '" + name + "' module not implemented yet");
     }
     var r = postSync('resolveModule', { name: name, from: fromDir });
@@ -794,6 +829,7 @@
   };
   function dispatchEvent(pageId, type, arg) {
     if (pageId === 'server' && type === 'request') return window.__gbServe(arg);
+    if (pageId === 'proc') return window.__gbProc(type, arg);
     var page = __pages[pageId];
     if (!page) return;
     try {
