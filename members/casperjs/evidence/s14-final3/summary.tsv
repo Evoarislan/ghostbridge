@@ -1,0 +1,19 @@
+tests/suites/casper/formfill.js	completed	rc=0	54s	executed=130	passed=130	failed=0	dubious=0	skipped=0
+tests/suites/casper/location.js	completed	rc=0	13s	executed=1	passed=1	failed=0	dubious=0	skipped=0
+tests/suites/casper/reload.js	completed	rc=0	13s	executed=3	passed=3	failed=0	dubious=0	skipped=0
+tests/suites/casper/xpath.js	completed	rc=0	13s	executed=6	passed=6	failed=0	dubious=0	skipped=0
+tests/suites/http_status.js	completed	rc=1	85s	executed=83	passed=43	failed=40	dubious=0	skipped=0
+tests/suites/casper/click.js	completed	rc=1	43s	executed=51	passed=49	failed=2	dubious=0	skipped=0
+tests/suites/casper/navigation.js	completed	rc=1	84s	executed=6	passed=4	failed=2	dubious=2	skipped=0
+tests/suites/casper/pagerequest.js	completed	rc=1	16s	executed=1	passed=0	failed=1	dubious=0	skipped=0
+tests/suites/casper/frames.js	completed	rc=0	33s	executed=37	passed=37	failed=0	dubious=0	skipped=0
+tests/suites/casper/steps.js	completed	rc=0	16s	executed=10	passed=10	failed=0	dubious=0	skipped=0
+tests/suites/tester/assert.js	completed	rc=0	31s	executed=67	passed=67	failed=0	dubious=0	skipped=0
+tests/suites/tester/begin-config.js	completed	rc=0	11s	executed=10	passed=10	failed=0	dubious=0	skipped=0
+tests/suites/tester/setup-teardown-async.js	completed	rc=0	10s	executed=2	passed=2	failed=0	dubious=0	skipped=0
+tests/suites/tester/setup-teardown.js	completed	rc=0	10s	executed=2	passed=2	failed=0	dubious=0	skipped=0
+tests/suites/tester/skip.js	completed	rc=0	12s	executed=4	passed=4	failed=0	dubious=0	skipped=5
+tests/suites/tester/test-order.js	completed	rc=0	11s	executed=1	passed=1	failed=0	dubious=0	skipped=0
+tests/suites/tester/testcase.js	completed	rc=0	10s	executed=26	passed=26	failed=0	dubious=0	skipped=0
+tests/suites/tester/testsuite.js	completed	rc=0	10s	executed=15	passed=15	failed=0	dubious=0	skipped=0
+TOTAL 475s

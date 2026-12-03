@@ -1,0 +1,4 @@
+tests/suites/casper/open.js	completed	rc=0	43s	executed=31	passed=31	failed=0	dubious=0	skipped=0
+tests/suites/casper/urls.js	completed	rc=1	17s	executed=10	passed=9	failed=1	dubious=0	skipped=0
+tests/suites/casper/wait.js	completed	rc=1	49s	executed=17	passed=14	failed=3	dubious=0	skipped=0
+TOTAL 109s

@@ -1,0 +1,5 @@
+tests/suites/casper/frames.js	completed	rc=0	63s	executed=37	passed=37	failed=0	dubious=0	skipped=0
+tests/suites/casper/click.js	completed	rc=1	80s	executed=51	passed=49	failed=2	dubious=0	skipped=0
+tests/suites/casper/steps.js	completed	rc=0	33s	executed=10	passed=10	failed=0	dubious=0	skipped=0
+tests/suites/tester.js	no-summary	rc=1	16s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+TOTAL 192s

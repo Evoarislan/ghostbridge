@@ -1,4 +1,12 @@
-# casperjs 1.1.4: NOT VERIFIED (Session 11, 2026-11-25)
+# casperjs 1.1.4: NOT VERIFIED (Session 11, 2026-11-25; Round 1 update, Session 14)
+
+**Round 1 (Session 14) update.** The navigation hang and the frames API were fixed
+(`SESSION-14-RESULT.md`). Rows marked "(Round 1)" in the table below show the Session 14 re-run of that file
+on the final bridge code (`evidence/s14-final2/`, `s14-final3/`); the "After 1" column keeps the Session 11
+number, and every other row and the blocker list below are the Session 11 record, not re-run. Still NOT VERIFIED:
+no full 67-file run was made, no receipt. Round 1 subset: 0 of the former 11 timeouts remain; formfill, location,
+reload, xpath, open and frames are green; click, navigation, pagerequest, urls, wait and http_status now complete
+with residual failures. The blocker list at the bottom gains the Round 1 residuals in `SESSION-14-RESULT.md`.
 
 CasperJS's own test suite is not green under the GhostBridge shim, so Proof of
 Life has not passed. No receipt is written (rcpt-0005 held). Counts below come
@@ -79,7 +87,7 @@ symptom, not individually root-caused. No failure is an egress failure (no
 `ERR_NAME_NOT_RESOLVED` or similar in any after log). Passing files are
 listed too.
 
-| File | After 1 | After 2 | Verdict | Reason |
+| File | After 1 | After 2 (rows marked Round 1 show the Session 14 re-run instead) | Verdict | Reason |
 |---|---|---|---|---|
 | casper/agent.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: request User-Agent is Chromium, not the CasperJS UA the page settings ask for |
 | casper/alert.js | 2 exec, 2 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
@@ -88,7 +96,7 @@ listed too.
 | casper/callback.js | 1 exec, 1 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/callutils.js | 2 exec, 2 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/capture.js | 7 exec, 7 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/click.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/click.js | TIMEOUT | 49 pass / 2 fail of 51 (Round 1) | FAIL | Round 1: hang fixed; `Mouse.click()` X position 90 vs 70 and 90 vs 30, not root-caused |
 | casper/confirm.js | 3 exec, 1 pass, 2 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: page.onConfirm return value / message not honored |
 | casper/content.js | 3 exec, 0 pass, 3 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: getPageContent returns undefined for text/html, json and text/plain |
 | casper/css3selector.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
@@ -100,42 +108,42 @@ listed too.
 | casper/events.js | 7 exec, 7 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/exists.js | 2 exec, 2 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/fetchtext.js | 5 exec, 5 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/formfill.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
-| casper/frames.js | 17 exec, 0 pass, 17 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: page.childFramesName is not a function (frames API missing) |
+| casper/formfill.js | TIMEOUT | 130/130 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/frames.js | 17 exec, 0 pass, 17 fail, 0 dubious, 0 skip | 37/37 (Round 1) | pass | Round 1: frames API implemented |
 | casper/getplaintext.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: getPlainText returns undefined for no-content-type plain text |
 | casper/global.js | 3 exec, 3 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/headers.js | 5 exec, 4 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: popup did not open within 5000ms |
 | casper/history.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/hooks.js | 8 exec, 8 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/keys.js | 5 exec, 0 pass, 5 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: page.event.modifier missing (sendKeys TypeError) |
-| casper/location.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/location.js | TIMEOUT | 1/1 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
 | casper/logging.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/mouseevents.js | 20 exec, 20 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/multiplepopups.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: popup did not open within 5000ms |
-| casper/navigation.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/navigation.js | TIMEOUT | 6 exec, 4 pass, 2 fail, 2 dubious (Round 1) | FAIL | Round 1: hang fixed; `response.url` vs `casper.page.url` (page.url empty), resourceTimeout tests run 1 of 2 assertions |
 | casper/newpage.js | 5 exec, 5 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/onerror.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | engine text difference: Chromium says "plop is not defined", test expects WebKit "Can't find variable: plop" |
-| casper/open.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
-| casper/pagerequest.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/open.js | TIMEOUT | 31/31 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/pagerequest.js | TIMEOUT | 1 exec, 0 pass, 1 fail (Round 1) | FAIL | Round 1: hang fixed; `page.resource.requested` not called on raw unicode url, not root-caused |
 | casper/popup.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: popup did not open within 5000ms |
 | casper/prompt.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: page.onPrompt return value not honored |
-| casper/reload.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/reload.js | TIMEOUT | 3/3 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
 | casper/request.js | 3 exec, 2 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: custom header set through Casper.open is not seen |
 | casper/resources.js | 5 exec, 5 pass, 0 fail, 1 dubious, 0 skip | identical | DUBIOUS | dubious: "resource.error" event: 3 planned, 0 executed (resource.error not raised for a missing local file) |
 | casper/scripts.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/scroll.js | 3 exec, 3 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/sendAjax.js | 3 exec, 2 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: User-Agent set for in-page AJAX is not seen |
 | casper/start.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/steps.js | 10 exec, 10 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/urls.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/steps.js | 10 exec, 10 pass, 0 fail, 0 dubious, 0 skip | 10/10 (Round 1) | pass |  |
+| casper/urls.js | TIMEOUT | 10 exec, 9 pass, 1 fail (Round 1) | FAIL | Round 1: hang fixed; getCurrentUrl() with javascript disabled returns undefined, not confirmed |
 | casper/viewport.js | 6 exec, 5 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: popup did not open within 5000ms |
 | casper/visible.js | 11 exec, 11 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/wait.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
-| casper/xpath.js | TIMEOUT | identical | TIMEOUT | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
+| casper/wait.js | TIMEOUT | 17 exec, 14 pass, 3 fail (Round 1) | FAIL | Round 1: hang fixed; two waitForUrl timeouts and TypeError on `system.env.PATH.split`, not root-caused |
+| casper/xpath.js | TIMEOUT | 6/6 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
 | cli.js | 82 exec, 82 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | clientutils.js | 85 exec, 85 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | fs.js | 14 exec, 14 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| http_status.js | TIMEOUT | identical | TIMEOUT | timeout after assertion `Status is stored in resource.status` failed (310 vs 414); hang not traced |
+| http_status.js | TIMEOUT | 83 exec, 43 pass, 40 fail (Round 1) | FAIL | Round 1: hang fixed; resource.status stays at previous value (310 vs 414) because Chromium turns empty-body 4xx/5xx into an error page and 204/205/304 abort; traced in `evidence/s14-http-status-empty-body-repro.txt` |
 | pagestack.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: utils.isWebPage() false for a webpage.create() page |
 | require.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | identical | FAIL | bridge gap: require() of a .json module fails |
 | tester/assert.js | 67 exec, 67 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |

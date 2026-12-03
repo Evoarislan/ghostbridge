@@ -1,0 +1,10 @@
+# phantom suite check: AFTER (path -> /home/hatch/gbtmp/s14/wt/bin/phantomjs)
+file                      passed failed skipped total
+command.test.js           2      0      0       2
+index.test.js             6      1      0       7
+out_object.test.js        2      0      0       2
+page.evaluate.test.js     0      1      7       8
+page.event.test.js        8      2      0       10
+page.test.js              30     2      1       33
+phantom.test.js           7      2      4       13
+TOTAL (files that ran): passed 55, failed 8, skipped 12; files aborted 0 of 7

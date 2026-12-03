@@ -1,0 +1,12 @@
+tests/suites/casper/click.js	completed	rc=1	44s	executed=51	passed=49	failed=2	dubious=0	skipped=0
+tests/suites/casper/formfill.js	completed	rc=0	54s	executed=130	passed=130	failed=0	dubious=0	skipped=0
+tests/suites/casper/location.js	completed	rc=0	15s	executed=1	passed=1	failed=0	dubious=0	skipped=0
+tests/suites/casper/navigation.js	completed	rc=1	85s	executed=6	passed=4	failed=2	dubious=2	skipped=0
+tests/suites/casper/open.js	timeout	rc=124	180s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+tests/suites/casper/pagerequest.js	completed	rc=1	15s	executed=1	passed=0	failed=1	dubious=0	skipped=0
+tests/suites/casper/reload.js	completed	rc=0	43s	executed=3	passed=3	failed=0	dubious=0	skipped=0
+tests/suites/casper/urls.js	timeout	rc=124	181s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+tests/suites/casper/wait.js	timeout	rc=124	180s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+tests/suites/casper/xpath.js	completed	rc=0	16s	executed=6	passed=6	failed=0	dubious=0	skipped=0
+tests/suites/casper/http_status.js	no-summary	rc=1	10s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+TOTAL 825s

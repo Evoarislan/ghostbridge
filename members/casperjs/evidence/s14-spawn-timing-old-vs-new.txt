@@ -1,0 +1,12 @@
+# spawn-timing (node proofs/spawn-timing.js 5 test/hello.js), GB_CHROMIUM_PATH=/home/hatch/workspace/ghostbridge/.gb/chromium/chromium/linux-1746423/chrome-linux/chrome for both, Thu Dec  3 02:08:13 UTC 2026, load:  02:08:13 up  2:16,  0 user,  load average: 6.79, 6.18, 5.50
+## ca24094 bridge (git worktree)
+round 5: cold 6127 ms (exit 0), warm 1861 ms (exit 0)
+cold: median 5679 ms, min 4871, max 6229
+warm first spawn: 5411 ms
+warm repeat spawns: median 2117 ms, min 1632, max 2394
+## 953969d bridge (this round)
+round 5: cold 6654 ms (exit 0), warm 1870 ms (exit 0)
+cold: median 6654 ms, min 4683, max 8466
+warm first spawn: 5242 ms
+warm repeat spawns: median 2061 ms, min 1870, max 2741
+## Session 8 record: proofs/spawn-timing-s8.txt cold median 2163 ms, warm repeat 627 ms

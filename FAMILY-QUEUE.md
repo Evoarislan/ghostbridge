@@ -269,7 +269,8 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   it spawns. If CasperJS fails, spooky stays dead with that reason.
 
 ## 8. casperjs (the finale)
-- STATUS: NOT VERIFIED (Session 11, 2026-11-25). Own selftest, one file per
+- STATUS: NOT VERIFIED (Session 11, 2026-11-25; Round 1 of the finale, Session 14: navigation hang and frames API
+  fixed, subset re-run only, no full run, no receipt; see SESSION-14-RESULT.md). Session 11 record: own selftest, one file per
   chunk, 67 suite files, two full after runs with identical per-file
   results: 36 files green, 19 with failures, 1 dubious (`resources.js`),
   11 timed out at 180 s; across the 56 files that printed a summary, 695
