@@ -23,6 +23,7 @@ function mergeCfg(ctx, pageId, config) {
   if (config && config.viewportSize) cfg.viewportSize = config.viewportSize;
   if (config && config.settings) cfg.settings = Object.assign({}, config.settings);
   if (config && config.handlers) cfg.handlers = Object.assign({}, config.handlers);
+  if (config && config.customHeaders) cfg.customHeaders = config.customHeaders;
   return cfg;
 }
 
@@ -45,6 +46,14 @@ async function applyConfig(ctx, pageId) {
   }
   if (typeof s.javascriptEnabled === 'boolean') {
     await page.setJavaScriptEnabled(s.javascriptEnabled);
+  }
+  // page.customHeaders: sent with every request the page makes, as in PhantomJS.
+  const chKey = JSON.stringify(cfg.customHeaders || {});
+  if (chKey !== (entry.customHeadersKey || '{}')) {
+    const ch = {};
+    for (const k of Object.keys(cfg.customHeaders || {})) ch[k] = String(cfg.customHeaders[k]);
+    await page.setExtraHTTPHeaders(ch);
+    entry.customHeadersKey = chKey;
   }
   // loadImages / local-url-access / setContent and POST overrides all need request
   // interception; one handler (below) serves them, installed on first need.
@@ -71,7 +80,9 @@ const INIT_SOURCE_URL = 'gb-initialized.js';
 // the result comes back by value). Other page operations fail loudly instead of hanging.
 const PAUSED_OPS = ['evaluateJavaScript', 'injectJs', 'evaluateAsync'];
 async function evalPaused(entry, fnSource, args) {
-  const expr = '(function (s, a) { var f = (0, eval)("(" + s + ")"); return f.apply(null, a); })(' +
+  const expr = '(function (s, a) { var f = (0, eval)("(" + s + ")"); a = a.map(function (x) {' +
+    ' return x && typeof x === "object" && !Array.isArray(x) && Object.keys(x).length === 1 && typeof x.__gbFnSrc__ === "string" ? (0, eval)("(" + x.__gbFnSrc__ + ")") : x; });' +
+    ' return f.apply(null, a); })(' +
     JSON.stringify(String(fnSource)) + ', ' + JSON.stringify(args || []) + ')';
   const r = await entry.initPaused.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: false });
   if (r.exceptionDetails) {
@@ -187,9 +198,11 @@ async function ensureIntercept(ctx, pageId, entry) {
     if (entry.announceNav && !isBrowserIconFetch(req)) entry.announceNav(req); // nav events precede the request report
     if (rh && !isBrowserIconFetch(req)) {
       const shown = (req.isNavigationRequest() && entry.urlAliases && entry.urlAliases[url]) || url;
+      // An open() with headers: the request as sent carries them (applied below).
+      const nh = req.isNavigationRequest() && req.frame() === page.mainFrame() && entry.nextHttp && entry.nextHttp.url === url && entry.nextHttp.headers;
       const data = {
         id: ctx.nextResId = (ctx.nextResId || 0) + 1, method: req.method(), url: shown,
-        headers: headerList(req.headers()), time: new Date().toISOString(),
+        headers: requestHeaderList(nh ? mergeHeaders(req.headers(), nh) : req.headers()), time: new Date().toISOString(),
       };
       if (req.postData()) data.postData = req.postData();
       if (ctx.syncInFlight > 0) {
@@ -226,12 +239,12 @@ async function ensureIntercept(ctx, pageId, entry) {
       const h = entry.nextHttp; entry.nextHttp = null;
       const o = { method: h.method };
       if (h.data != null) o.postData = h.data;
-      if (h.headers) o.headers = Object.assign({}, req.headers(), h.headers);
+      if (h.headers) o.headers = mergeHeaders(req.headers(), h.headers);
       action = () => req.continue(o);
     } else if (held && (held.url || held.headers)) {
       const o = {};
       if (held.url) o.url = held.url;
-      if (held.headers) o.headers = Object.assign({}, req.headers(), held.headers);
+      if (held.headers) o.headers = mergeHeaders(req.headers(), held.headers);
       action = () => req.continue(o);
     } else {
       action = () => req.continue();
@@ -539,8 +552,39 @@ function proxyServerArg(url) {
   return url;
 }
 
+// QNetworkReply::NetworkError for an HTTP error status (Qt 5.5 statusCodeFromHttp, PhantomJS 2.1.1).
+function qtHttpErrorCode(st) {
+  const m = { 400: 302, 401: 204, 403: 201, 404: 203, 405: 202, 407: 105, 409: 206, 410: 207, 418: 302, 500: 401, 501: 402, 503: 403 };
+  if (m[st]) return m[st];
+  return st >= 500 ? 499 : 299;
+}
+function httpReason(st) {
+  try { return require('http').STATUS_CODES[st] || ''; } catch { return ''; }
+}
+
 function headerList(h) {
   return Object.keys(h || {}).map((k) => ({ name: k, value: h[k] }));
+}
+
+// Request header names. Puppeteer lowercases them; PhantomJS reports (and sends) them as
+// "User-Agent", "Accept", ... (CasperJS agent.js and request.js look for those names).
+// Chromium's client hints (sec-ch-*) go out lowercase and keep that form.
+function canonHeaderName(n) {
+  n = String(n);
+  if (/^sec-ch-/i.test(n) || /[A-Z]/.test(n)) return n;
+  return n.replace(/(^|-)([a-z])/g, (m, d, c) => d + c.toUpperCase());
+}
+function requestHeaderList(h) {
+  return Object.keys(h || {}).map((k) => ({ name: canonHeaderName(k), value: h[k] }));
+}
+// base (puppeteer's lowercased request headers) with `extra` laid over it, names compared
+// without case, as one header set for Fetch.continueRequest.
+function mergeHeaders(base, extra) {
+  const out = {};
+  const drop = new Set(Object.keys(extra || {}).map((k) => k.toLowerCase()));
+  for (const k of Object.keys(base || {})) if (!drop.has(k.toLowerCase())) out[canonHeaderName(k)] = base[k];
+  for (const k of Object.keys(extra || {})) out[k] = String(extra[k]);
+  return out;
 }
 
 async function createTarget(ctx, pageId, adopt) {
@@ -699,7 +743,7 @@ async function createTarget(ctx, pageId, adopt) {
     if (h.onResourceRequested && !entry.intercepting) {
       emit('resourceRequested', { request: {
         id: ctx.nextResId = (ctx.nextResId || 0) + 1, method: req.method(), url: req.url(),
-        headers: headerList(req.headers()), time,
+        headers: requestHeaderList(req.headers()), time,
       } });
     }
     // A main-frame navigation is under way until its document commits (or the request ends
@@ -717,6 +761,18 @@ async function createTarget(ctx, pageId, adopt) {
     clearResourceTimer(req);
     if (mainNav(req)) entry.navCommitPending = false;
     if (isBrowserIconFetch(req)) return;
+    // An HTTP error status is a resource error in PhantomJS (QNetworkReply's error for the
+    // status), raised before the response ends; Chromium counts the transfer as a success.
+    // CasperJS resources.js expects errorCode 203 for a 404.
+    const hres = req.response();
+    if (hres && hres.status() >= 400 && live().onResourceError) {
+      const st = hres.status();
+      emit('resourceError', [{
+        id: 0, url: req.url(), errorCode: qtHttpErrorCode(st),
+        errorString: 'Error transferring ' + req.url() + ' - server replied: ' + (hres.statusText() || httpReason(st)),
+        status: st, statusText: hres.statusText() || httpReason(st),
+      }]);
+    }
     if (live().onResourceReceived) {
       const res = req.response();
       if (res) emit('resourceReceived', [responseInfo(res, 'end')]);
@@ -1060,7 +1116,35 @@ async function installFileCookies(ctx, entry, url) {
 
 const MOUSE_BUTTONS = { left: 'left', right: 'right', middle: 'middle' };
 
+// sendEvent's modifier argument (page.event.modifier bits) as the keys Chromium holds down.
+const MODIFIER_KEYS = [[0x02000000, 'Shift'], [0x04000000, 'Control'], [0x08000000, 'Alt'], [0x10000000, 'Meta']];
+
 async function sendEvent(entry, type, args) {
+  const bits = +args[3] || 0;
+  const held = MODIFIER_KEYS.filter(([bit]) => bits & bit).map(([, k]) => k);
+  if (type === 'keypress' && typeof args[0] === 'string' && (bits & ~0x02000000 & 0x1e000000)) {
+    // Ctrl/Alt/Meta + key: Chromium's own key path drops the keypress for such combinations,
+    // PhantomJS raises it with the modifier flags (CasperJS keys.js). The raw CDP key events
+    // carry the modifiers on a char event, which Blink turns into that keypress.
+    const mods = (bits & 0x08000000 ? 1 : 0) | (bits & 0x04000000 ? 2 : 0) | (bits & 0x10000000 ? 4 : 0) | (bits & 0x02000000 ? 8 : 0);
+    const cdp = entry.cdp || (entry.cdp = await entry.page.createCDPSession());
+    for (const ch of args[0]) {
+      const vk = /^[a-z0-9]$/i.test(ch) ? ch.toUpperCase().charCodeAt(0) : 0;
+      await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ch, windowsVirtualKeyCode: vk, modifiers: mods });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'char', key: ch, text: ch, unmodifiedText: ch, modifiers: mods });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, windowsVirtualKeyCode: vk, modifiers: mods });
+    }
+    return;
+  }
+  for (const k of held) await entry.page.keyboard.down(k);
+  try {
+    await sendEventPlain(entry, type, args);
+  } finally {
+    for (const k of held.reverse()) await entry.page.keyboard.up(k);
+  }
+}
+
+async function sendEventPlain(entry, type, args) {
   const page = entry.page;
   const [a, b, c] = args;
   switch (type) {

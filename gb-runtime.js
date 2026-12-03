@@ -223,7 +223,7 @@
     this.clipRect = { top: 0, left: 0, width: 0, height: 0 };
     this.paperSize = null;
     this.zoomFactor = 1; // stored only; not applied (see SESSION-2-RESULT.md)
-    this.customHeaders = {}; // PhantomJS 2.1.1 default; CasperJS clones it in Casper.open
+    this.__customHeaders = {}; // PhantomJS 2.1.1 default; CasperJS clones it in Casper.open
     __pages[this.__id] = this;
   }
   // A PhantomJS page is a Qt object wrapper: Object.prototype.toString gives [object QtRuntimeObject]
@@ -248,7 +248,10 @@
   Webpage.prototype.__config = function () {
     var h = {};
     for (var k in this.__handlers) if (typeof this.__handlers[k] === 'function') h[k] = true;
-    return { viewportSize: this.__viewport, settings: Object.assign({}, this.__settingsTarget), handlers: h };
+    var ch = {};
+    var c = this.__customHeaders;
+    if (c && typeof c === 'object') for (var n in c) ch[n] = c[n];
+    return { viewportSize: this.__viewport, settings: Object.assign({}, this.__settingsTarget), handlers: h, customHeaders: ch };
   };
   Webpage.prototype.__pushConfig = function () {
     postSync('pageConfig', { pageId: this.__id, config: this.__config() });
@@ -260,6 +263,15 @@
       if (!v || !(v.width > 0) || !(v.height > 0)) throw new Error('viewportSize needs positive width and height');
       this.__viewport = { width: v.width | 0, height: v.height | 0 };
       this.__pushConfig();
+    },
+  });
+  // page.customHeaders: an assignment reaches the host at once (later requests carry it).
+  Object.defineProperty(Webpage.prototype, 'customHeaders', {
+    enumerable: true,
+    get: function () { return this.__customHeaders; },
+    set: function (v) {
+      this.__customHeaders = v && typeof v === 'object' ? v : {};
+      if (__pages[this.__id]) this.__pushConfig();
     },
   });
   Object.defineProperty(Webpage.prototype, 'content', {
@@ -307,8 +319,12 @@
     }
     return http;
   }
+  // Each open carries a sequence number back in its openCallback, so the callback of an open
+  // started from inside onLoadFinished is not run with the load that was finishing.
+  var __openSeq = 0;
   function startOpen(page, url, http) {
-    postAsync('open', { pageId: page.__id, url: url, http: http, config: page.__config() });
+    page.__openSeq = ++__openSeq;
+    postAsync('open', { pageId: page.__id, url: url, http: http, config: page.__config(), seq: page.__openSeq });
   }
   Webpage.prototype.open = function (url) {
     // Callback-shaped: fire-and-forget to the host; status comes back via
@@ -385,7 +401,11 @@
   Webpage.prototype.evaluate = function (fn) {
     // Synchronous: the function is stringified, run in the TARGET page by
     // the host, and its return value comes back here before this returns.
-    var args = Array.prototype.slice.call(arguments, 1);
+    // A function argument goes over as its source and is rebuilt in the page, as PhantomJS
+    // does (CasperJS evaluate.js); JSON would turn it into null.
+    var args = Array.prototype.slice.call(arguments, 1).map(function (x) {
+      return typeof x === 'function' ? { __gbFnSrc__: x.toString() } : x;
+    });
     var v = postSync('evaluate', { pageId: this.__id, src: fn.toString(), args: args });
     // PhantomJS 2.1.1 returns null, never undefined, when the function returns nothing
     // (checked against the real binary). CasperJS's evaluate JSON-clones the result.
@@ -409,6 +429,12 @@
   Webpage.prototype.goBack = function () { pageOp(this, 'navigate', { how: 'back' }); };
   Webpage.prototype.goForward = function () { pageOp(this, 'navigate', { how: 'forward' }); };
   Webpage.prototype.stop = function () { pageOp(this, 'stop'); };
+  // page.event.modifier: PhantomJS's Qt::KeyboardModifier values, OR-ed into sendEvent's last
+  // argument (CasperJS sendKeys {modifiers: 'ctrl+alt'}, utils.computeModifier). page.event.key
+  // (the Qt key-code table) is not provided: sendEvent takes string keys only.
+  Webpage.prototype.event = {
+    modifier: { shift: 0x02000000, ctrl: 0x04000000, alt: 0x08000000, meta: 0x10000000, keypad: 0x20000000 },
+  };
   Webpage.prototype.sendEvent = function (type, a, b, c, d) {
     pageOp(this, 'sendEvent', { type: String(type), args: [a, b, c, d] });
   };
@@ -605,6 +631,12 @@
     var fileKey = 'file::' + r.filename;
     if (__cache[fileKey]) { __cache[key] = __cache[fileKey]; return __cache[fileKey].exports; }
     var moduleObj = { exports: {} };
+    if (/\.json$/i.test(r.filename)) {
+      // A .json module is its parsed content, as in PhantomJS 2.1.1 (CasperJS require.js).
+      moduleObj.exports = JSON.parse(r.source);
+      __cache[key] = __cache[fileKey] = moduleObj;
+      return moduleObj.exports;
+    }
     __cache[key] = __cache[fileKey] = moduleObj;
     // CommonJS wrapper: the required module runs HERE, in the runtime
     // context, not in Node and not in the page under test.
@@ -666,7 +698,8 @@
       if (type === 'loadFinished') {
         if (typeof page.onLoadFinished === 'function') page.onLoadFinished(arg);
       } else if (type === 'openCallback') {
-        if (typeof page.__openCb === 'function') { var cb = page.__openCb; page.__openCb = null; cb(arg); }
+        if (arg && arg.seq !== page.__openSeq) return;
+        if (typeof page.__openCb === 'function') { var cb = page.__openCb; page.__openCb = null; cb(arg.status); }
       } else if (type === 'includeJs') {
         var icb = page.__includeCbs[arg.cbId];
         delete page.__includeCbs[arg.cbId];

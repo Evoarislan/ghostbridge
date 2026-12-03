@@ -57,14 +57,15 @@ function sendJson(res, obj) {
 }
 
 // PhantomJS module resolution: the requiring module's directory, then
-// libraryPath. Supports name, name.js, name/index.js, name/package.json main.
+// libraryPath. Supports name, name.js, name.json (PhantomJS 2.1.1's require.extensions
+// order), name/index.js, name/package.json main.
 function resolveModule(name, fromDir, init) {
   const bases = name && name.startsWith('/')
     ? ['/']
     : [fromDir || init.scriptDir, ...(init.libraryPath || [])];
   for (const base of bases) {
     const direct = path.join(base, name);
-    const candidates = [direct, direct + '.js', path.join(direct, 'index.js')];
+    const candidates = [direct, direct + '.js', direct + '.json', path.join(direct, 'index.js')];
     for (const c of candidates) {
       if (isFile(c)) return { ok: true, value: { source: fs.readFileSync(c, 'utf8'), filename: c } };
     }
@@ -398,7 +399,11 @@ async function handleChannel(req, res, ctx) {
           return pageSupport.evalPaused(target, src, args || []);
         }
         return pageSupport.frameOf(target).evaluate(
-          (s, a) => { const f = eval('(' + s + ')'); return f(...a); },
+          (s, a) => {
+            const f = eval('(' + s + ')');
+            const fnArg = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 1 && typeof x.__gbFnSrc__ === 'string';
+            return f(...a.map((x) => (fnArg(x) ? eval('(' + x.__gbFnSrc__ + ')') : x)));
+          },
           src, args || []
         );
       })) || { value: null };
@@ -412,7 +417,12 @@ async function handleChannel(req, res, ctx) {
   if (op === 'open') {
     // open() is callback-shaped in PhantomJS: return immediately, deliver
     // status later. So we ack now and drive the navigation asynchronously.
-    const { pageId, config, http } = payload || {};
+    const { pageId, config } = payload || {};
+    let { http } = payload || {};
+    // page.customHeaders as they were at open(): PhantomJS builds the request then, so a script
+    // that restores them right after (CasperJS open() with headers) still sends them on this one.
+    const ch = config && config.customHeaders;
+    if (http && ch && Object.keys(ch).length) http = Object.assign({}, http, { headers: Object.assign({}, ch, http.headers || {}) });
     const url = payload && typeof payload.url === 'string' ? pageSupport.openableUrl(payload.url) : (payload || {}).url;
     pageSupport.mergeCfg(ctx, pageId, config);
     sendJson(res, { ok: true });
@@ -450,7 +460,7 @@ async function handleChannel(req, res, ctx) {
         entry.nextHttp = null;
         if (entry.whenMainEnded) await entry.whenMainEnded(); // onResourceReceived(end) precedes onLoadFinished
         await dispatch(ctx, pageId, 'loadFinished', status);
-        await dispatch(ctx, pageId, 'openCallback', status);
+        await dispatch(ctx, pageId, 'openCallback', { status, seq: (payload || {}).seq });
       } catch { /* page creation failed */ } finally {
         ctx.state.inFlightOpens = Math.max(0, ctx.state.inFlightOpens - 1);
       }

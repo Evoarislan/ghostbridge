@@ -5,6 +5,8 @@
 //      onNavigationRequested -> onResourceRequested for a link the page follows, onResourceReceived(end)
 //      before onLoadFinished, settings.resourceTimeout -> onResourceTimeout.
 //   B. page.onConfirm / page.onPrompt answer the page's dialogs; defaults with no handler.
+//   C. popups (window.open -> onPageCreated, popup load, self-close -> onClosing).
+//   D. modifiers, request headers, .json require, function evaluate args, fs binary write, 404 error.
 // Prints "CASPER R2 OK" and exits 0, else prints why and exits 1.
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -93,6 +95,77 @@ expect(bh, 'pmsg', 'name?|Norris', 'onPrompt arguments'); expect(bh, 'p', 'Chuck
 const bn = dlg(false);
 expect(bn, 'c', 'false', 'confirm() with no onConfirm'); expect(bn, 'p', 'null', 'prompt() with no onPrompt');
 
-fs.rmSync(dir, { recursive: true, force: true });
+// C. popups: window.open gives the opener's onPageCreated a WebPage before the popup's request
+//    (its onResourceRequested sees it), the popup loads, a popup that closes itself raises
+//    onClosing, and a call on it afterwards returns null instead of failing.
+const c = run('c.js', [
+  "var server = require('webserver').create(), out = [];",
+  "server.listen(8198, function (rq, rs) {",
+  "  rs.statusCode = 200; rs.setHeader('Content-Type', 'text/html');",
+  "  if (rq.url === '/pop') rs.write('<title>pop</title><a id=x href=# onclick=\"window.close();return false\">x</a>');",
+  "  else rs.write('<title>main</title><script>setTimeout(function () { window.open(\"/pop\", \"named\"); }, 100);</script>');",
+  "  rs.close();",
+  "});",
+  "var page = require('webpage').create(), pop = null;",
+  "page.onPageCreated = function (p) {",
+  "  pop = p; out.push('created=' + (Object.prototype.toString.call(p) === '[object QtRuntimeObject]'));",
+  "  p.onResourceRequested = function (r) { if (/\\/pop$/.test(r.url)) out.push('popreq=1'); };",
+  "  p.onLoadFinished = function (st) {",
+  "    out.push('popload=' + st + ':' + p.title + ':' + p.windowName);",
+  "    p.onClosing = function () { out.push('closing=1'); };",
+  "    p.evaluate(function () { document.getElementById('x').click(); });",
+  "    out.push('after=' + p.evaluate(function () { return 1; }));",
+  "    setTimeout(function () { out.push('later=' + p.evaluate(function () { return 2; })); console.log('OUT ' + out.join(';')); phantom.exit(0); }, 800);",
+  "  };",
+  "};",
+  "page.open('http://localhost:8198/', function () {});",
+]);
+expect(c, 'created', 'true', 'onPageCreated gets a WebPage');
+expect(c, 'popreq', '1', "the popup's own request reaches its onResourceRequested");
+expect(c, 'popload', 'success:pop:named', 'popup load, title, windowName');
+expect(c, 'closing', '1', 'onClosing for a popup that closed itself');
+if (c.after !== '1' && c.after !== 'null') problems.push('call on a closing popup: after=' + c.after);
+expect(c, 'later', 'null', 'call on a closed popup');
+
+// D. smaller surfaces: page.event.modifier and a Ctrl/Alt keypress, customHeaders and open()
+//    headers sent and reported under their names, webserver request.headers case, require() of a
+//    .json module, a function evaluate argument, fs 'wb' bytes, resourceError 203 for a 404.
+fs.writeFileSync(path.join(dir, 'm.json'), '{"ok": true}');
+const d = run('d.js', [
+  "var server = require('webserver').create(), out = [], fs = require('fs');",
+  "server.listen(8199, function (rq, rs) {",
+  "  if (rq.url === '/missing') { rs.statusCode = 404; rs.write('nope'); rs.close(); return; }",
+  "  rs.statusCode = 200; rs.setHeader('Content-Type', 'text/plain');",
+  "  rs.write([rq.headers['X-Probe'], rq.headers['Accept'], typeof rq.headers['User-Agent']].join('|')); rs.close();",
+  "});",
+  "var page = require('webpage').create(), reqh = '';",
+  "var m = page.event.modifier; out.push('mods=' + [m.shift, m.ctrl, m.alt, m.meta].join(','));",
+  "out.push('json=' + require('./m.json').ok);",
+  "fs.write(" + JSON.stringify(path.join(dir, 'b.bin')) + ", '\\u00d8\\u00a5', 'wb'); out.push('wb=' + fs.size(" + JSON.stringify(path.join(dir, 'b.bin')) + "));",
+  "page.onResourceRequested = function (r) { if (/\\/h$/.test(r.url)) reqh = r.headers.filter(function (h) { return h.name === 'X-Probe' || h.name === 'Accept' || h.name === 'User-Agent'; }).map(function (h) { return h.name + ':' + (h.name === 'User-Agent' ? 'ua' : h.value); }).join(','); };",
+  "page.onResourceError = function (e) { if (/missing/.test(e.url)) out.push('err=' + e.errorCode + ':' + e.status); };",
+  "page.customHeaders = { 'X-Probe': 'p' };",
+  "page.openUrl('http://localhost:8199/h', { operation: 'GET', headers: { Accept: 'application/json' } }, {});",
+  "page.onLoadFinished = function () {",
+  "  page.onLoadFinished = null;",
+  "  out.push('sent=' + page.plainText); out.push('reported=' + reqh);",
+  "  out.push('fnarg=' + page.evaluate(function (f) { return typeof f + ':' + f(2); }, function (x) { return x * 21; }));",
+  "  page.setContent('<input><script>var k = []; addEventListener(\"keypress\", function (e) { k.push(e.which + (e.ctrlKey ? \"c\" : \"\") + (e.altKey ? \"a\" : \"\")); });</script>', 'http://localhost:8199/');",
+  "  page.evaluate(function () { document.querySelector('input').focus(); });",
+  "  page.sendEvent('keypress', 'k'); page.sendEvent('keypress', 'k', null, null, m.ctrl | m.alt);",
+  "  out.push('keys=' + page.evaluate(function () { return k.join(','); }));",
+  "  page.open('http://localhost:8199/missing', function () { console.log('OUT ' + out.join(';')); phantom.exit(0); });",
+  "};",
+]);
+expect(d, 'mods', '33554432,67108864,134217728,268435456', 'page.event.modifier');
+expect(d, 'json', 'true', 'require() of a .json module');
+expect(d, 'wb', '2', "fs.write 'wb' writes one byte per character");
+expect(d, 'sent', 'p|application/json|string', 'customHeaders and open() headers on the wire, header-name case in request.headers');
+expect(d, 'reported', 'User-Agent:ua,X-Probe:p,Accept:application/json', 'request headers reported to onResourceRequested');
+expect(d, 'fnarg', 'function:42', 'function evaluate argument');
+expect(d, 'keys', '107,107ca', 'keypress with Ctrl+Alt modifiers');
+expect(d, 'err', '203:404', 'resourceError for a 404');
+
+if (!process.env.GB_KEEP) fs.rmSync(dir, { recursive: true, force: true }); else console.log(dir);
 if (problems.length) { console.log('CASPER R2 FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
 console.log('CASPER R2 OK');

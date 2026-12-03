@@ -217,7 +217,7 @@ out=$(node test/frames-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^FRAMES OK"; then ok "webpage frames API"; else bad "frames check (rc=$rc): $out"; fi
 
-# 10h. CasperJS surfaces, Session 14 Round 2 (page.url, isWebPage sniff, scrollPosition, document status, event order, resourceTimeout, onConfirm/onPrompt)
+# 10h. CasperJS surfaces, Session 14 Round 2 (page.url, isWebPage sniff, scrollPosition, document status, event order, resourceTimeout, onConfirm/onPrompt; popups; modifiers, request headers, .json require, function evaluate args, fs binary write, 404 resourceError)
 out=$(node test/casper-r2-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CASPER R2 OK"; then ok "casper round 2 surfaces"; else bad "casper r2 check (rc=$rc): $out"; fi

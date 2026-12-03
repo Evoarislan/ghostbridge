@@ -11,9 +11,11 @@
 // phantom.injectJs is the exception: it searches the script's library path
 // first (script-relative), then `base`.
 //
-// Streams: 'r'/'rb' read, 'w'/'wb' truncate+write, 'a'/'ab' append. The
-// binary modes are aliases of the text modes (UTF-8 strings, no byte
-// arrays). Opening a missing file for read throws.
+// Streams: 'r'/'rb' read, 'w'/'wb' truncate+write, 'a'/'ab' append. Text
+// modes are UTF-8; a binary mode ('b' in the mode, also for fs.read/fs.write)
+// maps one string character to one byte (Latin-1), as PhantomJS does, so a
+// binary string (CasperJS download(), base64decode) is written byte for byte.
+// Opening a missing file for read throws.
 
 const fs = require('fs');
 const path = require('path');
@@ -26,17 +28,19 @@ function createFsHost() {
   const abs = (p) => path.resolve(base, String(p));
   const test = (fn) => { try { return !!fn(); } catch { return false; } };
   const access = (p, mode) => test(() => (fs.accessSync(abs(p), mode), true));
+  const modeOf = (m) => String((m && typeof m === 'object' ? m.mode : m) || '');
+  const encOf = (m) => (modeOf(m).indexOf('b') >= 0 ? 'latin1' : 'utf8');
 
   function rmTree(p) {
     fs.rmSync(p, { recursive: true, force: true });
   }
 
   const ops = {
-    read: (p) => fs.readFileSync(abs(p), 'utf8'),
+    read: (p, mode) => fs.readFileSync(abs(p), encOf(mode)),
     write: (p, content, mode) => {
-      const m = String(mode || 'w');
+      const m = modeOf(mode) || 'w';
       const flag = m[0] === 'a' ? 'a' : 'w';
-      fs.writeFileSync(abs(p), String(content), { flag });
+      fs.writeFileSync(abs(p), Buffer.from(String(content), encOf(m)), { flag });
     },
     exists: (p) => test(() => (fs.statSync(abs(p)), true)),
     isFile: (p) => test(() => fs.statSync(abs(p)).isFile()),
@@ -84,9 +88,9 @@ function createFsHost() {
       const kind = m[0];
       if (kind !== 'r' && kind !== 'w' && kind !== 'a') throw new Error('fs.open: unsupported mode ' + m);
       const f = abs(p);
-      const s = { kind, path: f, pos: 0 };
+      const s = { kind, path: f, pos: 0, enc: encOf(m) };
       if (kind === 'r') {
-        s.content = fs.readFileSync(f, 'utf8'); // throws if missing
+        s.content = fs.readFileSync(f, s.enc); // throws if missing
       } else {
         s.fd = fs.openSync(f, kind === 'w' ? 'w' : 'a');
       }
@@ -123,7 +127,7 @@ function createFsHost() {
     write: (id, data) => {
       const s = stream(id);
       if (s.kind === 'r') throw new Error('fs stream: not opened for writing');
-      const buf = Buffer.from(String(data), 'utf8');
+      const buf = Buffer.from(String(data), s.enc);
       if (s.kind === 'a') fs.writeSync(s.fd, buf);
       else { fs.writeSync(s.fd, buf, 0, buf.length, s.pos); s.pos += buf.length; }
     },
