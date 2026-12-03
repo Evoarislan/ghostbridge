@@ -1,0 +1,13 @@
+tests/suites/casper/keys.js	completed	rc=1	30s	executed=5	passed=0	failed=5	dubious=0	skipped=0
+tests/suites/utils.js	completed	rc=1	66s	executed=156	passed=155	failed=1	dubious=0	skipped=0
+tests/suites/casper/content.js	completed	rc=0	50s	executed=3	passed=3	failed=0	dubious=0	skipped=0
+tests/suites/casper/getplaintext.js	completed	rc=0	37s	executed=1	passed=1	failed=0	dubious=0	skipped=0
+tests/suites/casper/agent.js	completed	rc=1	32s	executed=1	passed=0	failed=1	dubious=0	skipped=0
+tests/suites/casper/request.js	completed	rc=1	47s	executed=3	passed=2	failed=1	dubious=0	skipped=0
+tests/suites/casper/sendAjax.js	completed	rc=0	43s	executed=8	passed=8	failed=0	dubious=0	skipped=0
+tests/suites/require.js	completed	rc=1	40s	executed=2	passed=1	failed=1	dubious=0	skipped=0
+tests/suites/casper/evaluate.js	completed	rc=1	42s	executed=15	passed=14	failed=1	dubious=0	skipped=0
+tests/suites/casper/encode.js	completed	rc=1	42s	executed=4	passed=3	failed=1	dubious=0	skipped=0
+tests/suites/casper/resources.js	completed	rc=1	42s	executed=5	passed=5	failed=0	dubious=1	skipped=0
+tests/suites/casper/onerror.js	completed	rc=1	41s	executed=1	passed=0	failed=1	dubious=0	skipped=0
+TOTAL 514s

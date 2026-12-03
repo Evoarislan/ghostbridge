@@ -1,0 +1,5 @@
+tests/suites/casper/pagerequest.js	completed	rc=0	16s	executed=4	passed=4	failed=0	dubious=0	skipped=0
+tests/suites/casper/navigation.js	completed	rc=1	79s	executed=6	passed=6	failed=0	dubious=2	skipped=0
+tests/suites/casper/frames.js	completed	rc=0	34s	executed=37	passed=37	failed=0	dubious=0	skipped=0
+tests/suites/casper/click.js	completed	rc=0	45s	executed=53	passed=53	failed=0	dubious=0	skipped=0
+TOTAL 174s

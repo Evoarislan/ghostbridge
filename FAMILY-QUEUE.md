@@ -269,8 +269,15 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   it spawns. If CasperJS fails, spooky stays dead with that reason.
 
 ## 8. casperjs (the finale)
-- STATUS: NOT VERIFIED (Session 11, 2026-11-25; Round 1 of the finale, Session 14: navigation hang and frames API
-  fixed, subset re-run only, no full run, no receipt; see SESSION-14-RESULT.md). Session 11 record: own selftest, one file per
+- STATUS: NOT VERIFIED (Session 11, 2026-11-25; Rounds 1 and 2 of the finale, Session 14, no receipt; see
+  SESSION-14-RESULT.md). Round 2 (HEAD `eec76d6`): dialogs, popups, key modifiers, isWebPage, headers/UA
+  plumbing, .json require, evaluate function args, binary fs, document status and page.url landed. A 67-file run
+  on HEAD was cut off by a VM restart after 59 files: 53 green, 3 failing (agent: default UA has no PhantomJS
+  token; onerror: V8 error text; navigation: 7/8), 3 timed out. Two of the timeouts are Round 2 regressions:
+  wait.js (from 16310e3) and http_status.js (from f88f1ba), both `chromium disconnected unexpectedly`. Fixing
+  them comes before the verdict round (two identical full 67-file runs). Gate 57 PASS. Regressions
+  unchanged: phantom 63/0/12 (62/1/12 in 2 of 3 runs, unidentified index.test.js failure), html-pdf 44/2,
+  phantom-html-to-pdf 36/36. Session 11 record: own selftest, one file per
   chunk, 67 suite files, two full after runs with identical per-file
   results: 36 files green, 19 with failures, 1 dubious (`resources.js`),
   11 timed out at 180 s; across the 56 files that printed a summary, 695

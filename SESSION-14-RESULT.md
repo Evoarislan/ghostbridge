@@ -127,3 +127,150 @@ prompt); `page.event.modifier` (keys, utils); `utils.isWebPage` (pagestack, util
 5. CLI chunk (34 files) stays NOT RUN (Python 2 tooling).
 
 No full 67-file run was made this round.
+
+## Round 2 (casperjs: remaining surfaces)
+
+- Member 8, casperjs 1.1.4: **still NOT VERIFIED, no receipt this round.** rcpt-0005 stays held; chain unchanged.
+- Code commits (all pushed by the orchestrator before this docs phase): `bf38a55` (document status for error-page
+  navigations, `page.url`), `16310e3` (group A), `0eb7d48` (group B dialogs, gate check 10h), `bae004d` (runtime
+  page load bounded by channel silence), `f88f1ba` and `a7fc07c` (group C popups), `eec76d6` (group D, gate 10h
+  extended). This docs commit is local; not pushed. `SESSION-*-PROMPT` files left untracked.
+- The round ran across several relaunches (SIGTERM, two VM restarts). No bridge code was written in this docs
+  phase; it re-ran regressions, the gate and a few files on HEAD (`eec76d6`).
+- Package: 295 files md5-identical before and after the round (`s14-r2-package-md5-before.txt`,
+  `s14-r2-package-md5-after.txt`; also identical to the Session 11 `package-md5-before.txt`).
+
+**Headline failure, found in this docs phase:** on HEAD, `casper/wait.js` and `http_status.js` **time out at
+180 s again**. Both logs end in `ghostbridge: chromium disconnected unexpectedly`; http_status.js also prints
+`handler error: page.windowName: Execution context was destroyed`. Both files completed earlier in Round 2. Each
+was bisected with git worktrees of the committed code, one run per commit:
+
+| Commit | http_status.js | wait.js |
+|---|---|---|
+| `bf38a55` | 154/157, completes | 13 pass / 4 fail of 17, completes |
+| `16310e3` | not run | TIMEOUT |
+| `0eb7d48` | 154/157 | TIMEOUT |
+| `bae004d` | 154/157 | TIMEOUT |
+| `f88f1ba` | **TIMEOUT** (first bad) | TIMEOUT |
+| `eec76d6` (HEAD) | TIMEOUT (twice: `s14-r2-all1/`, `s14-r2-close/`) | TIMEOUT (twice) |
+
+Evidence: `s14-r2-bisect-<commit>/`, `s14-r2-bisect-<commit>-wait/`, `s14-r2-close/`. http_status.js regresses with
+`f88f1ba` (popups; `page.windowName` was added there). wait.js hangs at `# waitForExec() tests` from `16310e3` on.
+At `bf38a55` that step failed fast with the `system.env.PATH.split` TypeError and the suite went on. A working-tree
+run at 07:18 (`s14-r2-b83/`, before `16310e3` was committed) still completed 14/17. These are single runs on a VM
+with about 880 MB available memory, so the wait.js attribution is weaker than the http_status one. Neither is
+root-caused or fixed. No code was written in this phase, as the brief required.
+
+### Per-group before / after
+
+"Before" is the Round 1 final (`s14-final2/`, `s14-final3/`) or, for files Round 1 did not re-run, Session 11.
+"After" is the best evidence on the code named; HEAD rows come from `s14-r2-all1/` (a 67-file run on HEAD,
+cut off by a VM restart after 59 files) or `s14-r2-close/`.
+
+**Group A (residuals)**
+
+| File | Before | After | Evidence |
+|---|---|---|---|
+| http_status.js | 43 pass / 40 fail of 83 | 154/157 at `bf38a55`..`bae004d`; **TIMEOUT on HEAD** | `s14-r2-a3/`, bisect dirs |
+| casper/navigation.js | 4 / 2 fail / 2 dubious | 8/8 on HEAD (`s14-r2-close/`); 7 pass / 1 fail in `s14-r2-all1/` ("response is consistent with the internal page", expected `.../form`) | both |
+| casper/urls.js | 9 / 1 fail | 10/10 | `s14-r2b/`, `s14-r2-b83/`, `s14-r2-all1/` |
+| casper/open.js | 31/31 | 31/31 | `s14-r2-b83/`, `s14-r2-all1/` |
+| casper/wait.js | 14 / 3 fail | 14 / 3 fail in a working-tree run; **TIMEOUT on HEAD** | `s14-r2-b83/`, bisect dirs |
+| casper/click.js | 49 / 2 fail | 53/53 | `s14-r2-b5/`, `s14-r2-all1/` |
+| casper/pagerequest.js | 0 / 1 fail | 4/4 | `s14-r2-b5/`, `s14-r2-all1/` |
+
+The 3 http_status.js fails left at 154/157: `resource.status` undefined for 101, and 310 (the previous value)
+for 102 and 118. These are informational 1xx codes.
+
+**Group B (dialogs)**
+
+| File | Before (Session 11) | After |
+|---|---|---|
+| casper/confirm.js | 1 pass / 2 fail | 3/3 |
+| casper/prompt.js | 0 / 1 fail | 1/1 |
+| casper/alert.js (sibling) | 2/2 | 2/2 |
+
+Evidence: `s14-r2-c4/`, `s14-r2-all1/`.
+
+**Group C (popups)**
+
+| File | Before (Session 11) | After |
+|---|---|---|
+| casper/popup.js | 0 / 1 fail | 30/30 |
+| casper/headers.js | 4 / 1 fail | 5/5 |
+| casper/multiplepopups.js | 1 / 1 fail | 20/20 (`s14-r2-e6/`; 20/21 in earlier runs before `a7fc07c`) |
+| casper/viewport.js | 5 / 1 fail | 7/7 |
+| casper/newpage.js, pagestack.js (siblings) | 5/5; 1 / 1 fail | 5/5; 14/14 |
+
+Evidence: `s14-r2-e7/`, `s14-r2-e8/`, `s14-r2-all1/`.
+
+**Group D (smaller surfaces)**
+
+| File | Before (Session 11) | After | Note |
+|---|---|---|---|
+| casper/keys.js | 0 / 5 fail | 7/7 | `page.event.modifier` |
+| utils.js | 153 / 2 fail of 155 | 162/162 | modifier + isWebPage (`s14-r2-d1b/`) |
+| casper/content.js | 0 / 3 fail | 3/3 | already green before group D (`s14-r2-d0/`) |
+| casper/getplaintext.js | 0 / 1 fail | 1/1 | same |
+| casper/request.js | 2 / 1 fail | 3/3 | |
+| casper/sendAjax.js | 2 / 1 fail of 3 | 8/8 | |
+| require.js | 1 / 1 fail | 2/2 | |
+| casper/evaluate.js | 14 / 1 fail | 15/15 | |
+| casper/encode.js | 1 / 2 fail | 8/8 | |
+| casper/resources.js | 5 pass, 1 dubious | 8/8 | |
+| **casper/agent.js** | 0 / 1 fail | **0 / 1 fail** | not fixed, see blockers |
+| **casper/onerror.js** | 0 / 1 fail | **0 / 1 fail** | not fixed, see blockers |
+
+Evidence: `s14-r2-d0/` (before group D), `s14-r2-d1b/`, `s14-r2-d2/`, `s14-r2-d3/`, `s14-r2-all1/`,
+`s14-r2-close/`. `resource-redirect.js` in the brief is not a file in the 1.1.4 package (`tests/suites/casper/`
+has no such file), so it has no row.
+
+**Partial 67-file run on HEAD** (`s14-r2-all1/`, 09:11-09:43, cut off by a VM restart): 59 of 67 files reached.
+53 green, 3 with failures (agent, navigation, onerror), 3 timed out (formfill, wait, http_status). Across the 56
+files with a summary: 686 assertions executed, 683 passed, 3 failed, 0 dubious. Not reached: the six `tester/`
+files after `begin-config.js`, `utils.js`, `xunit.js`. This is not a verdict run. formfill.js timed out there
+with `chromium disconnected unexpectedly` but went 130/130 on HEAD in `s14-r2-close/`. I count it as a
+one-off, but it is the same symptom as the two regressions.
+
+### Gate and regressions (on HEAD `eec76d6`, this docs phase)
+
+- **Gate** `./.kiro/hooks/scripts/run-tests.sh`: ALL TESTS PASS, 57 `PASS:` lines, 0 FAIL, including "examples md5
+  unchanged" (`s14-r2-gate-log.txt`). The gate does not run the casperjs selftest files, so it does not catch the
+  two timeouts above.
+- **phantom suite check** (`--per-file`): run a **62 / 1 / 12**, run b **62 / 1 / 12**, run c **63 / 0 / 12**
+  (`s14-r2-regression-phantom-suite-check-a.txt`, `-b.txt`, `-c.txt`). In runs a and b the one failure is in
+  `index.test.js` (6/7), not in `phantom.test.js` where the Round 1 flake was. `--per-file` keeps no failure
+  messages, and I could not reproduce it: `index.test.js` passed 7/7 in eight separate runs, including two
+  right after `command.test.js` as in per-file order. Run c used a scratch copy of the checker that prints
+  failure messages, and it had no failure. The failing test is unidentified. I treat it as a flake. The
+  evidence does not prove that.
+- **html-pdf diagnostic** (`load external js` carved out by `proofs/html-pdf-skip-external-js.js`): **44 pass /
+  2 fail**, the two known items ("rendered in response to callPhantom", "Renders a page 5 pages ..."). This matches
+  Session 12b (`s14-r2-regression-html-pdf-diagnostic.txt`).
+- **phantom-html-to-pdf verdict-style run with the eager-open preload:** **36 passing, exit 0**
+  (`s14-r2-regression-phantom-html-to-pdf-verdict-style.txt`).
+- **Examples md5:** loadspeed `dec3a8a0beb2f52a773c005af9cb4eb8`, rasterize `e28e65e99642d8fbc8e987c4bb59248f`,
+  injectme `a73087039164958442a44716004121d4`. These were unchanged before and after this phase, and the gate
+  check confirms them.
+
+### Remaining blockers for the verdict round
+
+1. **wait.js and http_status.js time out on HEAD** (regressions above; `chromium disconnected unexpectedly`).
+   http_status first fails at `f88f1ba`, with `page.windowName: Execution context was destroyed` during a
+   navigation. wait.js hangs at `waitForExec()` from `16310e3` on. These must be fixed before two identical full
+   runs can be green.
+2. **agent.js, default User-Agent.** CasperJS builds its default UA as
+   `phantom.defaultPageSettings.userAgent.replace(/(PhantomJS|SlimerJS)/, "CasperJS/1.1.4+$&")`
+   (`modules/casper.js:45-46`). The bridge reports Chromium's UA
+   (`... HeadlessChrome/160.0.0.0 Safari/537.36`), which contains neither word. The replace does nothing, so
+   `/CasperJS/` fails. A fix means deciding what default UA string the bridge reports. That is a design
+   decision, open.
+3. **onerror.js, engine message text.** The subject is `"ReferenceError: plop is not defined"` and the test expects
+   `"ReferenceError: Can't find variable: plop"`. No mapping was implemented. Rewriting V8 error messages into
+   JavaScriptCore phrasing would be message translation, not a bridge surface. Unless the orchestrator decides
+   otherwise, this stays a documented engine difference.
+4. **http_status.js 1xx residual:** 101, 102 and 118 do not report a status (3 asserts, at `bf38a55`).
+5. **navigation.js** was 8/8 in one HEAD run and 7/8 in another. The verdict round will show whether it is stable.
+6. **CLI chunk** (34 files) stays NOT RUN (Python 2 member tooling).
+7. **Environment:** about 880 MB available memory on this VM during this phase (`free -m`). The "chromium
+   disconnected" symptom may be load-sensitive, so the verdict runs should be the only Chromium work on the machine.

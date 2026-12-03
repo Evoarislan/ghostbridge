@@ -1,0 +1,7 @@
+tests/suites/require.js	completed	rc=0	13s	executed=2	passed=2	failed=0	dubious=0	skipped=0
+tests/suites/casper/evaluate.js	completed	rc=0	12s	executed=15	passed=15	failed=0	dubious=0	skipped=0
+tests/suites/casper/encode.js	completed	rc=0	13s	executed=8	passed=8	failed=0	dubious=0	skipped=0
+tests/suites/casper/resources.js	completed	rc=0	13s	executed=8	passed=8	failed=0	dubious=0	skipped=0
+tests/suites/casper/request.js	completed	rc=0	14s	executed=3	passed=3	failed=0	dubious=0	skipped=0
+tests/suites/casper/keys.js	completed	rc=0	16s	executed=7	passed=7	failed=0	dubious=0	skipped=0
+TOTAL 82s

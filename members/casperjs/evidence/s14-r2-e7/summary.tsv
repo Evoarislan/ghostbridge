@@ -1,0 +1,6 @@
+tests/suites/casper/popup.js	completed	rc=1	29s	executed=6	passed=5	failed=1	dubious=0	skipped=0
+tests/suites/casper/headers.js	completed	rc=0	63s	executed=5	passed=5	failed=0	dubious=0	skipped=0
+tests/suites/casper/viewport.js	completed	rc=0	31s	executed=7	passed=7	failed=0	dubious=0	skipped=0
+tests/suites/casper/newpage.js	completed	rc=0	29s	executed=5	passed=5	failed=0	dubious=0	skipped=0
+tests/suites/casper/pagestack.js	no-summary	rc=1	16s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+TOTAL 168s

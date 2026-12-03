@@ -1,0 +1,3 @@
+tests/suites/casper/keys.js	completed	rc=0	16s	executed=7	passed=7	failed=0	dubious=0	skipped=0
+tests/suites/utils.js	completed	rc=0	20s	executed=162	passed=162	failed=0	dubious=0	skipped=0
+TOTAL 36s

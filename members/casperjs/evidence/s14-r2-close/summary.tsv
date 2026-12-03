@@ -1,0 +1,7 @@
+tests/suites/casper/formfill.js	completed	rc=0	35s	executed=130	passed=130	failed=0	dubious=0	skipped=0
+tests/suites/casper/wait.js	timeout	rc=124	180s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+tests/suites/http_status.js	timeout	rc=124	181s	executed=-	passed=-	failed=-	dubious=-	skipped=-
+tests/suites/casper/navigation.js	completed	rc=0	80s	executed=8	passed=8	failed=0	dubious=0	skipped=0
+tests/suites/casper/agent.js	completed	rc=1	12s	executed=1	passed=0	failed=1	dubious=0	skipped=0
+tests/suites/casper/onerror.js	completed	rc=1	13s	executed=1	passed=0	failed=1	dubious=0	skipped=0
+TOTAL 501s
