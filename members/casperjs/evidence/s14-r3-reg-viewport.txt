@@ -1,0 +1,14 @@
+[37;46;1mTest file: tests/suites/casper/viewport.js                                      [0m
+[33m# viewport() tests[0m
+[32;1mPASS[0m [36mCasper.viewport()[0m can change the width of page viewport
+[32;1mPASS[0m [36mCasper.viewport()[0m can change the height of page viewport
+[32;1mPASS[0m [36mCasper.viewport()[0m validates viewport size data
+[32;1mPASS[0m [36mviewport()[0m tests [32;1m(3 tests)[0m
+[33m# viewport() asynchronous tests[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m [36mCasper.viewport()[0m changes width asynchronously
+[32;1mPASS[0m [36mCasper.viewport()[0m changes height asynchronously
+[32;1mPASS[0m [36mCasper.viewport()[0m popup changes width asynchronously
+[32;1mPASS[0m [36mCasper.viewport()[0m popup changes height asynchronously
+[32;1mPASS[0m [36mviewport()[0m asynchronous tests [32;1m(4 tests)[0m
+[37;42;1mPASS 7 tests executed in 34.317s, 7 passed, 0 failed, 0 dubious, 0 skipped.     [0m

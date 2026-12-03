@@ -1,0 +1,13 @@
+wait-a exit 1
+wait-b exit 1
+http_status-a exit 1
+http_status-b exit 1
+popup exit 0
+multiplepopups exit 1
+headers exit 0
+viewport exit 0
+agent exit 0
+request exit 0
+sendAjax exit 0
+frames exit 0
+DONE

@@ -1,0 +1,8 @@
+[37;46;1mTest file: tests/suites/casper/request.js                                       [0m
+[33m# requests tests[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m [36mCasper.open()[0m sets no custom header by default
+[32;1mPASS[0m [36mCasper.open()[0m can set a custom header
+[32;1mPASS[0m [36mCasper.open()[0m custom headers option is not persistent
+[32;1mPASS[0m requests tests [32;1m(3 tests)[0m
+[37;42;1mPASS 3 tests executed in 3.023s, 3 passed, 0 failed, 0 dubious, 0 skipped.      [0m

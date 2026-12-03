@@ -1,0 +1,8 @@
+[37;46;1mTest file: tests/suites/casper/agent.js                                         [0m
+[33m# userAgent() tests[0m
+[32;1mPASS[0m Default user agent matches /CasperJS/
+[32;1mPASS[0m Subject is strictly true
+[32;1mPASS[0m Default user agent matches /plop/
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m [36muserAgent()[0m tests [32;1m(3 tests)[0m
+[37;42;1mPASS 3 tests executed in 0.913s, 3 passed, 0 failed, 0 dubious, 0 skipped.      [0m

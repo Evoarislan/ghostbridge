@@ -1,0 +1,118 @@
+# Session 14 R3 item 3: what Chromium exposes for 1xx document responses
+## wire bytes from a Node http server (the bridge webserver is Node http) for statusCode=N, write(''), end()
+101 "HTTP/1.1 101 Switching Protocols\r\nDate: Thu, 03 Dec 2026 11:32:59 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n"
+102 "HTTP/1.1 102 Processing\r\nDate: Thu, 03 Dec 2026 11:33:01 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n"
+118 "HTTP/1.1 118 unknown\r\nDate: Thu, 03 Dec 2026 11:33:02 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n"
+
+## CDP Network events Chromium raises for page.goto of each (Network.enable on the page session; puppeteer-core, bridge Chromium)
+== 101
+   Network.requestWillBeSent 
+   Network.loadingFailed net::ERR_EMPTY_RESPONSE
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:45379/101
+== 102
+   Network.requestWillBeSent 
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.loadingFailed net::ERR_EMPTY_RESPONSE
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:45379/102
+== 118
+   Network.requestWillBeSent 
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.loadingFailed net::ERR_EMPTY_RESPONSE
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:45379/118
+== 103
+   Network.requestWillBeSent 
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.requestWillBeSent 
+   Network.responseReceived 200
+   Network.loadingFinished 
+   Network.loadingFailed net::ERR_EMPTY_RESPONSE
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:45379/103
+   Network.loadingFailed net::ERR_ABORTED
+
+## scripts
+### raw1xx.js
+const http = require('http'), net = require('net');
+const srv = http.createServer((req, res) => { res.statusCode = +req.url.slice(1); res.write(''); res.end(); });
+srv.listen(0, async () => {
+  for (const code of [101, 102, 118]) {
+    await new Promise((ok) => {
+      const s = net.connect(srv.address().port, '127.0.0.1', () => s.write('GET /' + code + ' HTTP/1.1\r\nHost: x\r\n\r\n'));
+      let buf = ''; s.on('data', (d) => buf += d); s.on('close', () => { console.log(code, JSON.stringify(buf)); ok(); });
+      setTimeout(() => { s.destroy(); }, 1500);
+    });
+  }
+  srv.close();
+});
+### info1xx.js
+const http = require('http');
+const puppeteer = require('/home/hatch/workspace/ghostbridge/node_modules/puppeteer-core');
+const findExe = require('/home/hatch/workspace/ghostbridge/gb-chromium.js');
+(async () => {
+  const srv = http.createServer((req, res) => { const m = /^\/(\d+)$/.exec(req.url); if (!m) { res.statusCode = 404; return res.end(); } res.statusCode = +m[1]; res.write(''); res.end(); });
+  await new Promise(r => srv.listen(0, r));
+  const port = srv.address().port;
+  const exe = (findExe.findExecutable || findExe)();
+  const b = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
+  const p = await b.newPage();
+  const c = await p.target().createCDPSession();
+  await c.send('Network.enable');
+  for (const ev of ['Network.responseReceived','Network.responseReceivedExtraInfo','Network.loadingFailed','Network.requestWillBeSent','Network.loadingFinished']) c.on(ev, e => console.log('  ', ev, e.response ? e.response.status : (e.statusCode || e.errorText || '')));
+  for (const code of [101, 102, 118, 103]) {
+    console.log('==', code);
+    try { const r = await p.goto('http://127.0.0.1:' + port + '/' + code, { timeout: 8000 }); console.log('  goto ->', r && r.status()); } catch (e) { console.log('  goto err', e.message.split('\n')[0]); }
+  }
+  await b.close(); srv.close();
+})();
+
+## Fetch domain, response stage (requestStage: 'Response')
+== 101
+   Fetch.requestPaused(Response) /101 status undefined Failed
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:46671/101
+== 102
+   Fetch.requestPaused(Response) /102 status undefined Failed
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:46671/102
+== 118
+   Fetch.requestPaused(Response) /118 status undefined Failed
+  goto err net::ERR_EMPTY_RESPONSE at http://127.0.0.1:46671/118
+### fetch1xx.js
+const http = require('http');
+const puppeteer = require('/home/hatch/workspace/ghostbridge/node_modules/puppeteer-core');
+const { findExecutable } = require('/home/hatch/workspace/ghostbridge/gb-chromium.js');
+(async () => {
+  const srv = http.createServer((req, res) => { const m = /^\/(\d+)$/.exec(req.url); if (!m) { res.statusCode = 404; return res.end(); } res.statusCode = +m[1]; res.write(''); res.end(); });
+  await new Promise(r => srv.listen(0, r));
+  const b = await puppeteer.launch({ executablePath: findExecutable(), headless: true, args: ['--no-sandbox'] });
+  const p = await b.newPage();
+  const c = await p.target().createCDPSession();
+  await c.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Response' }] });
+  c.on('Fetch.requestPaused', (e) => { console.log('   Fetch.requestPaused(Response)', e.request.url.replace(/.*\//, '/'), 'status', e.responseStatusCode, e.responseErrorReason || ''); c.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {}); });
+  for (const code of [101, 102, 118]) {
+    console.log('==', code);
+    try { const r = await p.goto('http://127.0.0.1:' + srv.address().port + '/' + code, { timeout: 8000 }); console.log('  goto ->', r && r.status()); } catch (e) { console.log('  goto err', e.message.split('\n')[0]); }
+  }
+  await b.close(); srv.close();
+})();

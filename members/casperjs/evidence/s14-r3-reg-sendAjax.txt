@@ -1,0 +1,13 @@
+[37;46;1mTest file: tests/suites/casper/sendAjax.js                                      [0m
+[33m# __utils__.sendAJAX() POST Custom Headers tests[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m AJAX POST Request has been received!
+[32;1mPASS[0m Data from AJAX POST Request has been received!
+[32;1mPASS[0m User-Agent is set! Server thinks we're a googlebot!
+[32;1mPASS[0m Accept header is set! We're going to accept anything!
+[32;1mPASS[0m Accept-Language is set! Server is now talking Portuguese!
+[32;1mPASS[0m Content-Type is set! Server is now expecting to receive a form!
+[32;1mPASS[0m Host is set! Arbitary IP was given to the server!
+[32;1mPASS[0m Origin is set! Server accepts connection from different origin!
+[32;1mPASS[0m [36m__utils__.sendAJAX()[0m POST Custom Headers tests [32;1m(8 tests)[0m
+[37;42;1mPASS 8 tests executed in 1.997s, 8 passed, 0 failed, 0 dubious, 0 skipped.      [0m

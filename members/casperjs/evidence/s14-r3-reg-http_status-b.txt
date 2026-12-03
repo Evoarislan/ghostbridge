@@ -1,0 +1,186 @@
+[37;46;1mTest file: tests/suites/http_status.js                                          [0m
+[33m# HTTP status code handling[0m
+[32;1mPASS[0m file:// protocol does not set a HTTP status
+[37;41;1mFAIL[0m Status is stored in resource.status
+[33m#    type: assertEquals[0m
+[33m#    file: tests/suites/http_status.js[0m
+[33m#    subject: undefined[0m
+[33m#    expected: 101[0m
+ghostbridge: webserver handler error: Cannot read properties of null (reading '1')
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 200 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 201 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 202 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 203 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 204 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 205 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 206 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 207 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 210 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 300 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 301 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 302 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 303 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 304 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 305 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 307 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 310 handled
+[37;41;1mFAIL[0m Status is stored in resource.status
+[33m#    type: assertEquals[0m
+[33m#    file: tests/suites/http_status.js[0m
+[33m#    subject: 310[0m
+[33m#    expected: 102[0m
+[37;41;1mFAIL[0m Status is stored in resource.status
+[33m#    type: assertEquals[0m
+[33m#    file: tests/suites/http_status.js[0m
+[33m#    subject: 310[0m
+[33m#    expected: 118[0m
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 400 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 401 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 402 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 403 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 404 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 405 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 406 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 407 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 409 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 410 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 411 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 412 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 413 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 414 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 415 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 416 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 417 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 418 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 422 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 423 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 424 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 425 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 426 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 449 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 450 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 500 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 501 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 502 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 503 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 504 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 505 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 507 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 509 handled
+[32;1mPASS[0m Status is stored in resource.status
+[32;1mPASS[0m Status is stored in casper.currentHTTPStatus
+[32;1mPASS[0m HTTP 408 handled
+[32;1mPASS[0m HTTP status code handling [32;1m(163 tests)[0m
+[37;41;1mFAIL 157 tests executed in 52.065s, 154 passed, 3 failed, 0 dubious, 0 skipped. [0m
+[36m
+Details for the 3 failed tests:
+[0m
+In tests/suites/http_status.js
+[36m  HTTP status code handling[0m
+[33m    assertEquals: Status is stored in resource.status[0m
+In tests/suites/http_status.js
+[36m  HTTP status code handling[0m
+[33m    assertEquals: Status is stored in resource.status[0m
+In tests/suites/http_status.js
+[36m  HTTP status code handling[0m
+[33m    assertEquals: Status is stored in resource.status[0m

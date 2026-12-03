@@ -1,0 +1,66 @@
+# Session 14 R3: repeated-run pass rates for the timing-sensitive casper files
+# Runner: casperjs selftest <file>, one file per process, PATH and package as in st.sh
+#   (cd ~/gbtmp/s11/cj/pkg/package; PHANTOMJS_EXECUTABLE=<bridge>/bin/phantomjs ./bin/casperjs selftest <file>)
+# Bridges: c854c43 (Round 2 HEAD), 927fec4 (items 1-2), 96bb274 (item 4, default UA),
+#   a25ba9a (fs.absolute memo), 08ff759 (windowName/title while paused), cea3608 (render of a hidden tab).
+# Older commits ran from git worktrees of the repo in ~/gbtmp/s14/r3 (removed afterwards).
+# "pass" = file summary 0 failed; "hang" = no summary before the timeout.
+# Rows marked (console) were read from the terminal; the rest are also in the files named.
+
+popup.js ("resource.requested event works on popup")
+  c854c43   4 pass / 8 runs (console)
+  927fec4   5 pass / 8 runs (console)
+  96bb274   1 pass / 9 runs (8 console + 1 reg run; the a25ba9a commit message says 1/10, a miscount)
+  96bb274 with the default UA reverted to Chromium's (working-tree experiment): 3 / 6 (console)
+  a25ba9a+  12 / 12 (console), reg runs on a25ba9a and 08ff759 2 / 2, 4 / 4 (popup-final), 1 / 1 final reg run (s14-r3-reg-popup.txt): 19 / 19
+
+multiplepopups.js ("A popup has been added [close]": expected 1, got 2)
+  c854c43   0 / 4 (console)
+  96bb274   1 / 4 (console) + 1 / 1 reg run
+  a25ba9a   0 / 1 reg run, 3 / 8 (console)
+  08ff759   1 / 1 reg run
+  cea3608   1 / 6 (mp-final), 0 / 1 final reg run (s14-r3-reg-multiplepopups.txt)
+
+viewport.js (hang in page.render: Page.captureScreenshot on a hidden tab)
+  c854c43   2 / 4 (2 hangs) (console)
+  96bb274   1 / 3 + 0 / 1 reg run (console)
+  08ff759   3 / 4 (1 hang) (console); diagnostic run: hidden tab confirmed twice, bringToFront unblocked the capture in ~30 ms
+  cea3608   8 / 8 (console), 1 / 1 final reg run (s14-r3-reg-viewport.txt)
+
+http_status.js (154/157 = complete; the 3 fails are the 1xx resource.status asserts)
+  a25ba9a   3 x 154/157, plus 1 hang in a reg run (windowName "not available inside page.onInitialized", then the timeout)
+  96bb274   3 x 154/157
+  08ff759   4 x 154/157
+  cea3608   2 x 154/157 (s14-r3-reg-http_status-a/-b.txt)
+
+wait.js (17 asserts)
+  08ff759   16/17, 16/17
+  cea3608   16/17, 15/17 (s14-r3-reg-wait-a/-b.txt)
+  always failing: waitForExec() TypeError reading 'split' (casper.js:2514, from wait.js:217)
+  varies by run (one at most per run seen): "waitFor() can not run a last test function after timeout",
+  "Casper.waitForSelectorTextChange() can wait for text on a selector to change"
+
+sync-channel latency on this VM (phantomjs script, 300 x fs.isFile): 4.96 and 5.36 ms per call, idle machine;
+  300 x fs.absolute after the memo: 3 ms total.
+memo http_status.js 1: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 54.094s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+memo http_status.js 2: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 51.555s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+memo http_status.js 3: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 51.9s, 154 passed, 3 failed, 0 dubious, 0 skipped.    
+pre http_status.js 1: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 70.453s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+pre http_status.js 2: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 71.404s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+pre http_status.js 3: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 75.723s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+fix http_status.js 1: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 58.121s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+fix http_status.js 2: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 55.777s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+fix http_status.js 3: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 54.775s, 154 passed, 3 failed, 0 dubious, 0 skipped.  
+fix http_status.js 4: ghostbridge: webserver handler error: Cannot read properties of null (reading '1') FAIL 157 tests executed in 56.96s, 154 passed, 3 failed, 0 dubious, 0 skipped.   
+fix wait.js 1: FAIL 17 tests executed in 13.794s, 16 passed, 1 failed, 0 dubious, 0 skipped.    
+fix wait.js 2: FAIL 17 tests executed in 13.384s, 16 passed, 1 failed, 0 dubious, 0 skipped.    
+final multiplepopups.js 1: PASS 20 tests executed in 4.267s, 20 passed, 0 failed, 0 dubious, 0 skipped.     
+final multiplepopups.js 2: FAIL 13 tests executed in 33.703s, 12 passed, 1 failed, 0 dubious, 0 skipped.    
+final multiplepopups.js 3: FAIL 13 tests executed in 3.685s, 12 passed, 1 failed, 0 dubious, 0 skipped.     
+final multiplepopups.js 4: FAIL 13 tests executed in 3.965s, 12 passed, 1 failed, 0 dubious, 0 skipped.     
+final multiplepopups.js 5: FAIL 13 tests executed in 38.77s, 12 passed, 1 failed, 0 dubious, 0 skipped.     
+final multiplepopups.js 6: FAIL 13 tests executed in 8.706s, 12 passed, 1 failed, 0 dubious, 0 skipped.     
+final popup.js 1: PASS 30 tests executed in 36.852s, 30 passed, 0 failed, 0 dubious, 0 skipped.    
+final popup.js 2: PASS 30 tests executed in 5.814s, 30 passed, 0 failed, 0 dubious, 0 skipped.     
+final popup.js 3: PASS 30 tests executed in 5.808s, 30 passed, 0 failed, 0 dubious, 0 skipped.     
+final popup.js 4: PASS 30 tests executed in 5.728s, 30 passed, 0 failed, 0 dubious, 0 skipped.     

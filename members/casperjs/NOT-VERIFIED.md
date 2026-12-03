@@ -1,4 +1,11 @@
-# casperjs 1.1.4: NOT VERIFIED (Session 11, 2026-11-25; Round 1 and Round 2 updates, Session 14)
+# casperjs 1.1.4: NOT VERIFIED (Session 11, 2026-11-25; Round 1, 2 and 3 updates, Session 14)
+
+**Round 3 (Session 14) update.** Rows marked "(Round 3)" show the final Round 3 run on `cea3608`
+(`SESSION-14-RESULT.md`, Round 3 section; evidence `evidence/s14-r3-*`). The two Round 2 timeouts are fixed:
+wait.js completes (16/17, 15/17) and http_status.js is 154/157. agent.js passes with the PhantomJS 2.1.1 default
+UA (orchestrator decision). popup.js and viewport.js had intermittent failures that were already present on
+`c854c43`; both are fixed and passed every repeated run. multiplepopups.js still fails in most runs (timing race,
+not fixed). Only the 12 files named in the brief were re-run. Still NOT VERIFIED, no receipt.
 
 **Round 2 (Session 14) update.** Rows marked "(Round 2)" show the latest Round 2 result on the code named
 (`SESSION-14-RESULT.md`, Round 2 section; evidence `evidence/s14-r2-*`). HEAD is `eec76d6`. A 67-file run on HEAD
@@ -96,7 +103,7 @@ listed too.
 
 | File | After 1 | After 2 (rows marked Round 1 / Round 2 show the Session 14 re-run instead) | Verdict | Reason |
 |---|---|---|---|---|
-| casper/agent.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 0 pass / 1 fail (Round 2, HEAD) | FAIL | default UA: CasperJS inserts `CasperJS/1.1.4+` before `PhantomJS` in `phantom.defaultPageSettings.userAgent` (`modules/casper.js:45`); the bridge's Chromium UA has no `PhantomJS`, so `/CasperJS/` fails. Open design decision |
+| casper/agent.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 3/3 (Round 3) | pass | Round 3: default UA is PhantomJS 2.1.1's string (`96bb274`); CasperJS inserts `CasperJS/1.1.4+` as on PhantomJS |
 | casper/alert.js | 2 exec, 2 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/auth.js | 8 exec, 8 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/bypass.js | 10 exec, 10 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
@@ -116,41 +123,41 @@ listed too.
 | casper/exists.js | 2 exec, 2 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/fetchtext.js | 5 exec, 5 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/formfill.js | TIMEOUT | 130/130 (Round 2, HEAD, `s14-r2-close/`) | pass | one TIMEOUT with `chromium disconnected unexpectedly` in `s14-r2-all1/`; 130/130 on re-run |
-| casper/frames.js | 17 exec, 0 pass, 17 fail, 0 dubious, 0 skip | 37/37 (Round 1) | pass | Round 1: frames API implemented |
+| casper/frames.js | 17 exec, 0 pass, 17 fail, 0 dubious, 0 skip | 37/37 (Round 3) | pass | Round 1: frames API implemented |
 | casper/getplaintext.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 1/1 (Round 2) | pass | Round 2 |
 | casper/global.js | 3 exec, 3 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/headers.js | 5 exec, 4 pass, 1 fail, 0 dubious, 0 skip | 5/5 (Round 2) | pass | Round 2: popups (`f88f1ba`, `a7fc07c`) |
+| casper/headers.js | 5 exec, 4 pass, 1 fail, 0 dubious, 0 skip | 5/5 (Round 3) | pass | Round 2: popups (`f88f1ba`, `a7fc07c`) |
 | casper/history.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/hooks.js | 8 exec, 8 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/keys.js | 5 exec, 0 pass, 5 fail, 0 dubious, 0 skip | 7/7 (Round 2) | pass | Round 2: `page.event.modifier` (`eec76d6`) |
 | casper/location.js | TIMEOUT | 1/1 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
 | casper/logging.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/mouseevents.js | 20 exec, 20 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/multiplepopups.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | 20/20 (Round 2) | pass | Round 2: popups |
+| casper/multiplepopups.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | 12 pass / 1 fail of 13 executed (Round 3, final run); 20/20 in 5 of 17 Round 3 runs | FAIL (unstable) | timing race: `close.html` opens its popup 200 ms after load, before CasperJS's `waitForPopup` step; the popup's `onLoadFinished` still costs ~400 ms of sync fs calls. Also failing on `c854c43` (0/4). Not fixed |
 | casper/navigation.js | TIMEOUT | 8/8 (Round 2, HEAD, `s14-r2-close/`); 7 pass / 1 fail in `s14-r2-all1/` | FAIL (unstable) | "response is consistent with the internal page" failed once (expected `.../form`); stability unproven |
 | casper/newpage.js | 5 exec, 5 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/onerror.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 0 pass / 1 fail (Round 2, HEAD) | FAIL | engine text difference: Chromium says "plop is not defined", test expects WebKit "Can't find variable: plop"; no bridge mapping implemented (message translation, not a surface) |
 | casper/open.js | TIMEOUT | 31/31 (Round 2) | pass | |
 | casper/pagerequest.js | TIMEOUT | 4/4 (Round 2) | pass | Round 2 (`16310e3`) |
-| casper/popup.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 30/30 (Round 2) | pass | Round 2: popups on Chromium's real popup target (`f88f1ba`) |
+| casper/popup.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 30/30 (Round 3, 19 of 19 runs) | pass | Round 3: was intermittent (4/8 on `c854c43`); `fs.absolute` memoized (`a25ba9a`) |
 | casper/prompt.js | 1 exec, 0 pass, 1 fail, 0 dubious, 0 skip | 1/1 (Round 2) | pass | Round 2: dialogs |
 | casper/reload.js | TIMEOUT | 3/3 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
-| casper/request.js | 3 exec, 2 pass, 1 fail, 0 dubious, 0 skip | 3/3 (Round 2) | pass | Round 2: customHeaders (`eec76d6`) |
+| casper/request.js | 3 exec, 2 pass, 1 fail, 0 dubious, 0 skip | 3/3 (Round 3) | pass | Round 2: customHeaders (`eec76d6`) |
 | casper/resources.js | 5 exec, 5 pass, 0 fail, 1 dubious, 0 skip | 8/8 (Round 2) | pass | Round 2: resourceError for HTTP >= 400 (`eec76d6`) |
 | casper/scripts.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/scroll.js | 3 exec, 3 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/sendAjax.js | 3 exec, 2 pass, 1 fail, 0 dubious, 0 skip | 8/8 (Round 2) | pass | Round 2 |
+| casper/sendAjax.js | 3 exec, 2 pass, 1 fail, 0 dubious, 0 skip | 8/8 (Round 3) | pass | Round 2 |
 | casper/start.js | 4 exec, 4 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | casper/steps.js | 10 exec, 10 pass, 0 fail, 0 dubious, 0 skip | 10/10 (Round 1) | pass |  |
 | casper/urls.js | TIMEOUT | 10/10 (Round 2) | pass | Round 2: `page.url` (`bf38a55`) |
-| casper/viewport.js | 6 exec, 5 pass, 1 fail, 0 dubious, 0 skip | 7/7 (Round 2) | pass | Round 2: popups |
+| casper/viewport.js | 6 exec, 5 pass, 1 fail, 0 dubious, 0 skip | 7/7 (Round 3, 9 of 9 runs) | pass | Round 3: render hung on a hidden tab about 1 run in 3 (also on `c854c43`); fixed (`cea3608`) |
 | casper/visible.js | 11 exec, 11 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| casper/wait.js | TIMEOUT | **TIMEOUT on HEAD** (Round 2, twice); 14/17 in a working-tree run before `16310e3` | FAIL | Round 2 regression: hangs at `waitForExec()` with `chromium disconnected unexpectedly` from `16310e3` on (single-run bisect, `s14-r2-bisect-*-wait/`); not root-caused |
+| casper/wait.js | TIMEOUT | 16/17 and 15/17 (Round 3, final runs) | FAIL | Round 3: timeout fixed (`927fec4`, pageConfig deadlock with the selftest webserver). Every run: `waitForExec()` TypeError reading `split`. Some runs: one timing-dependent wait assertion |
 | casper/xpath.js | TIMEOUT | 6/6 (Round 1) | pass | timeout: page-initiated navigation hang (switchToMainFrame in onInitialized); attributed from a minimal repro, not root-caused per file |
 | cli.js | 82 exec, 82 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | clientutils.js | 85 exec, 85 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 | fs.js | 14 exec, 14 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
-| http_status.js | TIMEOUT | **TIMEOUT on HEAD** (Round 2, twice); 154/157 at `bf38a55`..`bae004d` | FAIL | Round 2 regression from `f88f1ba` (`page.windowName: Execution context was destroyed`, then `chromium disconnected unexpectedly`); before it, 3 fails: 1xx codes 101/102/118 report no status |
+| http_status.js | TIMEOUT | 154/157 (Round 3, 6 of 6 runs since `08ff759`) | FAIL | Round 3: timeout fixed (`927fec4`, `08ff759`). 3 fails: `resource.status` for 101/102/118. Chromium exposes no 1xx status (`evidence/s14-r3-1xx-chromium-observation.txt`), so this is a documented engine difference |
 | pagestack.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | 14/14 (Round 2) | pass | Round 2: isWebPage sniff (`16310e3`) |
 | require.js | 2 exec, 1 pass, 1 fail, 0 dubious, 0 skip | 2/2 (Round 2) | pass | Round 2: `.json` modules (`eec76d6`) |
 | tester/assert.js | 67 exec, 67 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
@@ -164,7 +171,18 @@ listed too.
 | utils.js | 155 exec, 153 pass, 2 fail, 0 dubious, 0 skip | 162/162 (Round 2) | pass | Round 2: modifier + isWebPage |
 | xunit.js | 15 exec, 15 pass, 0 fail, 0 dubious, 0 skip | identical | pass |  |
 
-## Blockers after Round 2 (current)
+## Blockers after Round 3 (current)
+
+1. `multiplepopups.js` timing race (fails in most runs, also on `c854c43`). Open question: reduce the
+   sync-channel cost per call, or accept the file as a documented timing difference.
+2. `wait.js`: the `waitForExec()` TypeError fails in every run. One timing-dependent wait assertion fails in some
+   runs.
+3. `http_status.js` 1xx (3 asserts): Chromium exposes no 1xx status. Documented engine difference.
+4. `onerror.js`: V8 vs JavaScriptCore error text. Documented engine difference (orchestrator decision).
+5. `navigation.js` stability, not re-run in Round 3.
+6. CLI chunk NOT RUN (Python 2 member tooling).
+
+## Blockers after Round 2 (superseded by the list above)
 
 1. Regressions on HEAD: `wait.js` and `http_status.js` time out at 180 s (`chromium disconnected unexpectedly`).
    http_status first fails at `f88f1ba`; wait.js hangs at `waitForExec()` from `16310e3` on.

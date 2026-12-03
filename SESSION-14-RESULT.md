@@ -274,3 +274,135 @@ one-off, but it is the same symptom as the two regressions.
 6. **CLI chunk** (34 files) stays NOT RUN (Python 2 member tooling).
 7. **Environment:** about 880 MB available memory on this VM during this phase (`free -m`). The "chromium
    disconnected" symptom may be load-sensitive, so the verdict runs should be the only Chromium work on the machine.
+
+## Round 3 (casperjs: timeout regressions, default UA, residuals)
+
+- Member 8, casperjs 1.1.4: **still NOT VERIFIED, no receipt this round** (as briefed). rcpt-0005 stays held.
+- Code commits, local, not pushed: `927fec4` (items 1-2), `96bb274` (item 4, gate check 10i), `a25ba9a`
+  (popup.js), `08ff759` (http_status.js follow-up), `cea3608` (viewport.js). `SESSION-*-PROMPT` files untracked.
+- The round ran across two relaunches (a VM restart after ~60 min, then a relaunch at ~12:45 UTC). Items 1, 2 and 4
+  were committed by the earlier attempts; this attempt reviewed them, ran the regression set, found three more
+  timing failures in the popup/viewport files and fixed two of them.
+- Package: 295 files md5-identical before and after (`s14-r3-package-md5-before.txt`, `-after.txt`).
+- Evidence: `members/casperjs/evidence/s14-r3-*`. Pass rates over repeated runs: `s14-r3-flake-rates.txt`.
+
+### Item 1: wait.js timeout (fixed, `927fec4`)
+
+Mechanism (from the code comments of `927fec4`): CasperJS's next test calls `casper.start()`, which changes
+page settings while the previous test's `document.location = ...` navigation is still loading from the selftest
+webserver. The settings change (`pageConfig`) sends DevTools commands to the page. Chromium holds those until the
+navigation commits, and the navigation waits for the webserver handler, which runs in the runtime that is blocked
+on the `pageConfig` call. `pageConfig` now takes the same guarded blocking path as `evaluate` and page calls:
+pending events are handed over, the call answers `retry`, and the setting is applied on the repeat.
+`reload`/`back`/`forward` navigations use the same path (`entry.asyncNav`). Which of the `16310e3` sub-changes
+first exposed this was not isolated in a saved artifact; the fix addresses the deadlock itself.
+
+Result: wait.js completes. Final runs on `cea3608`: **16/17 and 15/17** (`s14-r3-reg-wait-a.txt`, `-b.txt`);
+on `08ff759` 16/17 twice. The `waitForExec()` step now fails fast as at `bf38a55` (TypeError reading `split`,
+`casper.js:2514` from `wait.js:217`) in every run. One more assertion fails in some runs and not others
+("waitFor() can not run a last test function after timeout", or "waitForSelectorTextChange() can wait for text
+on a selector to change"). That one is timing-dependent and not root-caused. The idle-machine condition from the
+brief: these runs had no other Chromium work on the VM; the two consecutive final runs both completed.
+
+### Item 2: http_status.js timeout (fixed, `927fec4` + `08ff759`)
+
+`927fec4` adds `windowName` and `title` to the page calls that retry across a navigation ("Execution context was
+destroyed" now means retry, not a handler error). A remaining stall showed up in this attempt, 1 run in 7: at code
+102 the page was paused for `onInitialized` when CasperJS's `onLoadFinished` read `page.windowName`, and the
+paused path threw `not available inside page.onInitialized`. The throw aborted CasperJS's handler and the run
+stalled into the timeout. `08ff759` answers `windowName` (`window.name`) and `title` (`document.title`) from the
+paused new document, which PhantomJS also allows at any time.
+
+Result: **154/157** in every run since: 4/4 on `08ff759`, 2/2 on `cea3608` (`s14-r3-reg-http_status-a.txt`,
+`-b.txt`). The selftest server's own handler prints `webserver handler error: Cannot read properties of null
+(reading '1')` once per run (the member's `/^\/(\d+)$/` regex meets a non-matching URL); that was the case before too.
+
+### Item 3: 1xx residuals (left, documented)
+
+The 3 failing asserts are `resource.status` for 101 (undefined), 102 (310) and 118 (310). Chromium gives the
+bridge no way to observe these statuses (`s14-r3-1xx-chromium-observation.txt`, scripts included):
+
+- The selftest server (Node http) sends only a status line and headers for these codes, then closes, with no
+  final response.
+- With `Network.enable`, no `Network.responseReceived` carries 101, 102 or 118. Chromium treats 102/118 as
+  interim responses and waits for a final one; 101 to a non-upgrade request fails the load. All three end in
+  `Network.loadingFailed net::ERR_EMPTY_RESPONSE`.
+- With `Fetch.enable` at `requestStage: 'Response'`, `Fetch.requestPaused` reports `responseStatusCode`
+  undefined with `responseErrorReason: Failed` for all three.
+
+The 310 for 102/118 is the previous document's status (the 310 test runs just before them); the error page keeps
+it. Reporting 102/118 would mean inventing a status from the URL, so nothing was changed.
+
+### Item 4: default User-Agent (implemented, `96bb274`)
+
+Decision (orchestrator): the bridge is the PhantomJS stand-in, so a page's default UA is PhantomJS 2.1.1's own
+string, not Chromium's HeadlessChrome string. The exact default:
+
+`Mozilla/5.0 (Unknown; Linux x86_64) AppleWebKit/538.1 (KHTML, like Gecko) PhantomJS/2.1.1 Safari/538.1`
+
+It is the value of `phantom.defaultPageSettings.userAgent` and of a new page's `page.settings.userAgent`; the
+page's `navigator.userAgent` and the `User-Agent` header it sends match it. A script-set UA replaces it as before.
+CasperJS rewrites the default into `...CasperJS/1.1.4+PhantomJS/2.1.1...` (`modules/casper.js:45-46`). Gate
+check **10i** (`test/default-ua-check.js`) checks all four places and that a script-set UA wins. It fails on
+`c854c43` (`phantomDefault = Mozilla/5.0 (X11; Linux x86_64) ... HeadlessChrome/160.0.0.0 Safari/537.36`).
+Result: **agent.js 3/3, request.js 3/3, sendAjax.js 8/8** (final runs, `s14-r3-reg-agent.txt` etc.).
+
+### Popup and viewport files: new findings this attempt
+
+The brief required popup.js 30/30, multiplepopups.js 20/20, headers.js 5/5 and viewport.js 7/7 to stay green.
+Repeated runs showed that three of them are timing-sensitive, and two of those were already failing intermittently
+on `c854c43` (Round 2 had one run each). Rates are in `s14-r3-flake-rates.txt`.
+
+- **popup.js, fixed (`a25ba9a`).** The failing assert is "resource.requested event works on popup".
+  `popup.html` calls `window.open` 500 ms after it loads. The next CasperJS step must register its
+  `resource.requested` listener before that happens. CasperJS's `onLoadFinished` (`injectClientUtils`) does a
+  `require('fs')` that walks `node_modules` directories through about 160 sync fs calls, roughly 8 of them
+  `fs.absolute` per directory. At about 3-5 ms per sync round trip, that handler took about 830 ms, where PhantomJS
+  needs a few ms, so the popup's request came first. Pass rates before the fix: `c854c43` 4/8, `927fec4` 5/8,
+  `96bb274` 1/9. The new default UA makes every page apply a UA override, and that shifted the timing. The fix:
+  `fs.absolute` is a pure function of (working directory, path) in the host, so the runtime memoizes it until
+  `changeWorkingDirectory`. After the fix: 19/19 runs 30/30.
+- **viewport.js, fixed (`cea3608`).** About 1 run in 3 hung in `page.render` (`captureBase64`). Puppeteer's
+  `Page.captureScreenshot` waits for a compositor frame, and Chromium had the target tab hidden: a diagnostic
+  probe read `document.visibilityState` `hidden` twice, and after `bringToFront` the same capture finished in about
+  30 ms. `c854c43` also hung (2 of 4). `render` now brings a hidden tab to the front before capturing. After
+  the fix: 9/9 runs 7/7.
+- **multiplepopups.js, NOT fixed.** "A popup has been added [close]" fails in most runs (expected 1 popup, got 2):
+  `close.html` opens a second popup 200 ms after it loads, before CasperJS's `waitForPopup` step runs. The
+  cause is the same sync-call cost: the popup's `onLoadFinished` still makes about 110 `fs.isFile`/`fs.exists`
+  calls (about 400 ms). Those answers cannot be memoized safely because files can appear. Rates: `c854c43` 0/4,
+  `96bb274` 2/5, `a25ba9a`..`cea3608` 5/17, final 1/6 plus 0/1. This is not a Round 3 regression, but the file
+  is not green. Fixing it needs a decision on sync-channel latency (measured 4.96 and 5.36 ms per `fs.isFile` on
+  this VM, `s14-r3-flake-rates.txt`), which is beyond this round's scope. Logged as an open question.
+- **headers.js:** 5/5 in all three regression runs.
+
+### Gate and regressions (final code `cea3608`)
+
+- **Gate** `./.kiro/hooks/scripts/run-tests.sh`: ALL TESTS PASS, **58** `PASS:` lines (57 + 10i), 0 FAIL, including
+  "examples md5 unchanged" (`s14-r3-gate-final.txt`). The gate was also green after `a25ba9a` and `08ff759`.
+- **casper files** (final run, `s14-r3-reg-*.txt`, index `s14-r3-reg-index.txt`): wait.js 16/17, 15/17;
+  http_status.js 154/157 twice; popup.js 30/30; multiplepopups.js **12 pass / 1 fail (13 executed of 20)**;
+  headers.js 5/5; viewport.js 7/7; agent.js 3/3; request.js 3/3; sendAjax.js 8/8; frames.js 37/37.
+- **phantom suite check** (`--per-file`): run a **62 / 1 / 12** (`index.test.js` 6/7, the same unidentified
+  failure as Round 2 runs a/b; this run overlapped my latency measurement), run b **63 / 0 / 12** on an idle machine
+  (`s14-r3-regression-phantom-suite-check-a.txt`, `-b.txt`).
+- **html-pdf diagnostic:** **44 pass / 2 fail**, the two known items (`s14-r3-regression-html-pdf-diagnostic.txt`).
+- **phantom-html-to-pdf verdict-style run with the eager-open preload:** **36 passing, exit 0**
+  (`s14-r3-regression-phantom-html-to-pdf-verdict-style.txt`).
+- **Examples md5:** loadspeed `dec3a8a0beb2f52a773c005af9cb4eb8`, rasterize `e28e65e99642d8fbc8e987c4bb59248f`,
+  injectme `a73087039164958442a44716004121d4`. They are unchanged, and the gate check confirms them.
+- Not re-run this round: the other 55 casper suite files, including navigation.js (8/8 once, 7/8 once in Round 2).
+
+### Remaining blockers for the verdict round
+
+1. **multiplepopups.js** timing race (above). It is not green in most runs, so two identical full runs cannot
+   both pass while it stands. Open question: whether to reduce the sync-channel cost per call (the bridge's
+   design) or to accept the file as a documented timing difference.
+2. **wait.js**: the `waitForExec()` TypeError fails in every run (cause under the casperjs launcher not
+   established, see Round 1). One timing-dependent wait assertion fails in some runs, which makes the run-to-run
+   count unstable (16 or 15 of 17).
+3. **http_status.js 1xx** (3 asserts): Chromium does not expose the statuses (item 3). This is a documented engine
+   difference.
+4. **onerror.js**: V8 error text, a documented engine difference (orchestrator decision, out of scope).
+5. **navigation.js** stability, not re-run.
+6. **CLI chunk** (34 files) NOT RUN (Python 2 member tooling).

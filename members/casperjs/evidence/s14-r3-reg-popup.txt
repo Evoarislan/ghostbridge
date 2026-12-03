@@ -1,0 +1,35 @@
+[37;46;1mTest file: tests/suites/casper/popup.js                                         [0m
+[33m# popup tests[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m "popup.created" event is fired
+[32;1mPASS[0m "popup.created" event callback get a popup page instance
+[32;1mPASS[0m "resource.requested" event is fired
+[32;1mPASS[0m resource.requested event works on popup
+[32;1mPASS[0m "resource.received" event is fired
+[32;1mPASS[0m resource.received event works on popup
+[32;1mPASS[0m "popup.loaded" event is fired
+[32;1mPASS[0m "popup.loaded" is triggered when popup content is actually loaded
+[32;1mPASS[0m [36mCasper.waitForPopup()[0m waits for a popup being created
+[32;1mPASS[0m A popup has been added
+[32;1mPASS[0m A popup is a WebPage
+[32;1mPASS[0m [36mCasper.waitForPopup()[0m waits for a popup being created
+[32;1mPASS[0m A popup has been added
+[32;1mPASS[0m A popup is a WebPage
+[32;1mPASS[0m [36mCasper.withPopup()[0m found a popup with expected text
+[32;1mPASS[0m [36mCasper.withPopup()[0m switched to popup as current active one
+[32;1mPASS[0m [36mCasper.withPopup()[0m has client utils injected
+[32;1mPASS[0m [36mCasper.withPopup()[0m can perform assertions on the DOM
+[32;1mPASS[0m [36mCasper.withPopup()[0m can perform assertions on the DOM using XPath
+[32;1mPASS[0m [36mCasper.withPopup()[0m found a popup with expected title
+[32;1mPASS[0m [36mCasper.withPopup()[0m has reverted to main page after using the popup
+[32;1mPASS[0m "popup.closed" event is fired
+[32;1mPASS[0m Popup is removed when closed
+[32;1mPASS[0m [36mCasper.waitForPopup()[0m waits for a popup being created
+[32;1mPASS[0m [36mCasper.withPopup()[0m can use a regexp to identify popup
+[32;1mPASS[0m [36mCasper.withPopup()[0m has reverted to main page after using the popup
+[32;1mPASS[0m Popup is removed when closed
+[32;1mPASS[0m [36mCasper.waitForPopup()[0m waits when clicked on a link with target=form
+[32;1mPASS[0m Page title is: "CasperJS test form"
+[32;1mPASS[0m Page title is: "CasperJS test form"
+[32;1mPASS[0m popup tests [32;1m(30 tests)[0m
+[37;42;1mPASS 30 tests executed in 5.879s, 30 passed, 0 failed, 0 dubious, 0 skipped.    [0m
