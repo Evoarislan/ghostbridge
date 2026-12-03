@@ -172,7 +172,7 @@ async function main() {
   // Page events: ride on the reply of a blocking sync op when one is in flight
   // (so they run before that call returns, as PhantomJS would), else dispatch.
   ctx.emit = (pageId, type, arg) => {
-    if (ctx.syncInFlight > 0) ctx.piggyback.push({ pageId, type, arg });
+    if (ctx.syncInFlight > 0) ctx.piggyback.push({ pageId, type, arg, order: ctx.eventOrder = (ctx.eventOrder || 0) + 1 });
     else dispatch(ctx, pageId, type, arg).catch(() => {});
   };
 
@@ -362,7 +362,8 @@ async function handleChannel(req, res, ctx) {
   const done = () => { if (blocking) ctx.syncInFlight--; };
   const reply = (obj) => {
     const ev = ctx.piggyback.splice(0);
-    if (ev.length) obj.events = ev;
+    // A `retry` reply already carries events (navigationGuard): deliver all in the order raised.
+    if (ev.length) obj.events = (obj.events || []).concat(ev).sort((x, y) => (x.order || 0) - (y.order || 0));
     done();
     return sendJson(res, obj);
   };
@@ -384,16 +385,18 @@ async function handleChannel(req, res, ctx) {
       // Reconstruct the user function in the TARGET page (current frame) and call
       // it with args. The value comes back synchronously to the script because the
       // runtime is blocked on the sync XHR until we respond here.
-      if (target.initPaused) {
-        // inside page.onInitialized: the page is paused, see gb-page.js evalPaused
-        const v = await pageSupport.evalPaused(target, src, args || []);
-        return reply({ ok: true, value: v });
-      }
-      const value = await pageSupport.frameOf(target).evaluate(
-        (s, a) => { const f = eval('(' + s + ')'); return f(...a); },
-        src, args || []
-      );
-      return reply({ ok: true, value });
+      const r = await navigationGuard(ctx, target, pageId, payload, (msg || {}).evs, () => {
+        if (target.initPaused) {
+          // inside page.onInitialized: the page is paused, see gb-page.js evalPaused
+          return pageSupport.evalPaused(target, src, args || []);
+        }
+        return pageSupport.frameOf(target).evaluate(
+          (s, a) => { const f = eval('(' + s + ')'); return f(...a); },
+          src, args || []
+        );
+      });
+      if (r.retry) return reply({ ok: false, retry: true, events: r.retry });
+      return reply({ ok: true, value: r.value });
     } catch (e) {
       return reply({ ok: false, error: e && e.message ? e.message : String(e) });
     }
@@ -495,6 +498,12 @@ async function handleChannel(req, res, ctx) {
 
   if (op === 'page') {
     try {
+      const target = ctx.targetPages[(payload || {}).pageId];
+      if (target && NAV_RETRY_PAGE_OPS[(payload || {}).fn]) {
+        const r = await navigationGuard(ctx, target, payload.pageId, payload, (msg || {}).evs, () => pageSupport.handlePageOp(ctx, payload));
+        if (r.retry) return reply({ ok: false, retry: true, events: r.retry });
+        return reply({ ok: true, value: r.value });
+      }
       return reply({ ok: true, value: await pageSupport.handlePageOp(ctx, payload) });
     } catch (e) {
       return reply({ ok: false, error: 'page.' + ((payload || {}).fn) + ': ' + (e && e.message ? e.message : String(e)) });
@@ -573,18 +582,141 @@ function handleStdin(res, ctx, fn) {
   stdinPump(ctx);
 }
 
+// ---- a page-initiated navigation that meets a blocking call (Session 14) ----
+// PhantomJS is single-threaded: a page's navigation (document.location = ..., a link or form)
+// raises onLoadStarted / onNavigationRequested, and the new document's onInitialized, before
+// the script's next synchronous call can run. Here the script's call can reach the page while
+// that navigation is under way. The call then fails ("Execution context was destroyed"), or
+// lands in the new document while it is paused for onInitialized, whose handler cannot run
+// because the runtime is blocked on this very call (CasperJS: casper/click, open, wait, ...).
+// navigationGuard waits for the navigation to settle and answers `retry`, handing over the
+// navigation events not yet delivered (onInitialized included); the runtime runs them, then
+// repeats the call, which releases the pause and runs in the new document. A call made by
+// non-navigating code is never paused or destroyed, so it takes the plain path unchanged.
+// Known limit: a call that the old document had already run before it went away runs again.
+const NAV_RETRY_PAGE_OPS = {
+  content: 1, plainText: 1, evaluateJavaScript: 1, evaluateAsync: 1, injectJs: 1,
+  childFramesCount: 1, childFramesName: 1, frameName: 1,
+};
+const NAV_GONE = /Execution context was destroyed|Cannot find context with specified id|detached Frame|frame got detached/i;
+const NAV_MAX_RETRIES = 3;
+
+async function navigationGuard(ctx, target, pageId, payload, evs, run) {
+  const retries = (payload && payload.__gbRetry) | 0;
+  // The repeat of a call whose retry reply carried onInitialized: that handler has run.
+  if (retries && target.initHandedOver && target.initRelease) {
+    target.initRelease();
+    await target.initLifted;
+  }
+  if (target.initPaused) {
+    // Calls made from inside an event handler (onInitialized itself, or a navigation handler
+    // delivered during the pause) take the paused path. Any other call would, in PhantomJS,
+    // run only after onInitialized: hand the handler over first.
+    if ((evs && evs.length) || retries >= NAV_MAX_RETRIES) return { value: await run() };
+    return { retry: takeNavigationEvents(ctx, target, pageId) };
+  }
+  // The navigation is waiting on the script's own webserver (see serverKick): hand its
+  // request over first; the call could not run before the navigation commits anyway.
+  if (target.navCommitPending && hasPendingServerRequest(ctx)) return { retry: takeNavigationEvents(ctx, target, pageId) };
+  const paused = pageSupport.pauseSignal(target);
+  const kicked = serverKick(ctx, target);
+  try {
+    const r = await Promise.race([
+      run().then((v) => ({ value: v })),
+      paused.then(() => ({ paused: true })),
+      kicked.then(() => ({ kicked: true })),
+    ]);
+    if (r.kicked) return { retry: takeNavigationEvents(ctx, target, pageId) };
+    if (!r.paused) return r;
+    if (retries >= NAV_MAX_RETRIES) throw new Error('the page navigated during the call (paused for onInitialized)');
+  } catch (e) {
+    if (!NAV_GONE.test(e && e.message ? e.message : String(e)) || retries >= NAV_MAX_RETRIES) throw e;
+    await settleNavigation(target);
+  } finally {
+    paused.cancel();
+    kicked.cancel();
+  }
+  return { retry: takeNavigationEvents(ctx, target, pageId) };
+}
+
+// A page-initiated navigation to the script's own webserver (CasperJS selftest serves its
+// test site from require('webserver')). Chromium holds DevTools commands for a page while
+// its main-frame navigation is under way (it runs them once the new document commits), so a
+// call made meanwhile cannot finish until the server answers, and the server's handler runs
+// in the runtime, which is blocked on that call. When a server request arrives while the
+// page has such a navigation pending, the call answers `retry` with the request: the
+// runtime serves it, then repeats the call. The held CDP command was never run in the old
+// document; it fails against the destroyed context once the new one commits.
+function serverKick(ctx, target) {
+  let fire;
+  const p = new Promise((r) => { fire = r; });
+  const check = () => { if (target.navCommitPending && hasPendingServerRequest(ctx)) fire(); };
+  const list = ctx.serverWaiters = ctx.serverWaiters || [];
+  list.push(check);
+  p.cancel = () => { const i = list.indexOf(check); if (i >= 0) list.splice(i, 1); };
+  return p;
+}
+function hasPendingServerRequest(ctx) {
+  for (const ev of (ctx.pendingEvents || new Map()).values()) if (ev.pageId === 'server') return true;
+  return false;
+}
+
+// After a call's document went away: wait until the new document is paused for
+// onInitialized or answers an evaluate (bounded; the repeat then fails or succeeds on its own).
+async function settleNavigation(target) {
+  const until = Date.now() + 10000;
+  while (Date.now() < until && !target.initPaused) {
+    const paused = pageSupport.pauseSignal(target);
+    let timer;
+    const r = await Promise.race([
+      pageSupport.frameOf(target).evaluate(() => 1).then(() => 'ready', () => 'gone'),
+      paused.then(() => 'paused'),
+      new Promise((ok) => { timer = setTimeout(() => ok('slow'), 2000); }),
+    ]);
+    clearTimeout(timer);
+    paused.cancel();
+    if (r === 'ready' || r === 'paused') return;
+    await new Promise((ok) => setTimeout(ok, 50));
+  }
+}
+
+function takeNavigationEvents(ctx, target, pageId) {
+  const out = [];
+  for (const ev of (ctx.pendingEvents || new Map()).values()) if (ev.pageId === pageId || ev.pageId === 'server') out.push(ev);
+  out.sort((a, b) => a.seq - b.seq);
+  out.forEach((ev) => ctx.pendingEvents.delete(ev.seq));
+  if (out.some((ev) => ev.type === 'initialized')) target.initHandedOver = true;
+  return out;
+}
+
 // Host -> runtime event delivery. Runs in the runtime page's main world.
 // The runtime must be idle (not blocked on a sync XHR) for this to run;
 // between top-level and handlers it is, which is when events arrive.
 async function dispatch(ctx, pageId, type, arg) {
   if (!ctx.runtimePage || ctx.state.terminating) return;
   ctx.state.lastActivity = Date.now(); // event delivery is activity
+  const seq = trackEvent(ctx, pageId, type, arg);
+  if (pageId === 'server') (ctx.serverWaiters || []).slice().forEach((f) => f());
   try {
     await ctx.runtimePage.evaluate(
-      (pid, t, a) => window.__gbDispatch && window.__gbDispatch(pid, t, a),
-      pageId, type, arg
+      (pid, t, a, q) => window.__gbDispatch && window.__gbDispatch(pid, t, a, q),
+      pageId, type, arg, seq
     );
-  } catch { /* runtime page gone */ }
+  } catch { /* runtime page gone */ } finally { if (seq != null) ctx.pendingEvents.delete(seq); }
+}
+
+// Navigation events not yet delivered (Session 14). A queued dispatch only runs once the
+// runtime is free. If the runtime is meanwhile blocked on a call that met the navigation
+// (see navigationRetry), these are handed to it on that call's `retry` reply, in order, so
+// its handlers run before the call is repeated, as they would in PhantomJS. The seq lets
+// the runtime drop the queued copy when it arrives later.
+const RETRY_DELIVERABLE = { loadStarted: 1, navigationRequested: 1, urlChanged: 1, initialized: 1 };
+function trackEvent(ctx, pageId, type, arg) {
+  if (!RETRY_DELIVERABLE[type] && !(pageId === 'server' && type === 'request')) return null;
+  if (!ctx.pendingEvents) ctx.pendingEvents = new Map();
+  const seq = ctx.eventSeq = (ctx.eventSeq || 0) + 1;
+  ctx.pendingEvents.set(seq, { pageId, type, arg, seq, order: ctx.eventOrder = (ctx.eventOrder || 0) + 1 });
+  return seq;
 }
 
 // Like dispatch, but returns the handler's result and gives up after `ms`
@@ -594,12 +726,16 @@ async function dispatchWait(ctx, pageId, type, arg, ms) {
   if (!ctx.runtimePage || ctx.state.terminating) return undefined;
   ctx.state.lastActivity = Date.now();
   let timer;
+  const seq = trackEvent(ctx, pageId, type, arg);
   try {
     return await Promise.race([
-      ctx.runtimePage.evaluate((pid, t, a) => window.__gbDispatch && window.__gbDispatch(pid, t, a), pageId, type, arg),
+      ctx.runtimePage.evaluate((pid, t, a, q) => window.__gbDispatch && window.__gbDispatch(pid, t, a, q), pageId, type, arg, seq),
       new Promise((r) => { timer = setTimeout(() => r(undefined), ms || 10000); }),
     ]);
-  } catch { return undefined; } finally { clearTimeout(timer); ctx.state.lastActivity = Date.now(); }
+  } catch { return undefined; } finally {
+    clearTimeout(timer); ctx.state.lastActivity = Date.now();
+    if (seq != null) ctx.pendingEvents.delete(seq);
+  }
 }
 
 async function drain(ctx) {

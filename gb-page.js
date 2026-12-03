@@ -80,6 +80,19 @@ async function evalPaused(entry, fnSource, args) {
   }
   return r.result ? r.result.value : undefined;
 }
+// Frame switches are allowed during the pause (Session 14): PhantomJS runs navigation handlers
+// (CasperJS calls page.switchToMainFrame() from onNavigationRequested) with the whole page API
+// available, and the bridge raises that event while the page is paused. The paused window is a
+// brand-new main document whose scripts have not run and whose HTML has not been parsed, so it
+// has no child frames: the main frame is the only frame there is, and evalPaused always runs in
+// it. Switching to the main frame or "up" from it therefore lands on the main frame (and the
+// current frame stays the main frame once the pause lifts, before any script or queued evaluate
+// runs); switching to a child finds none and reports false, as PhantomJS does for a missing frame.
+const FRAME_SWITCH_OPS = ['switchToMainFrame', 'switchToFrame', 'switchToParentFrame'];
+function pausedFrameSwitch(entry, fn) {
+  entry.frame = null;
+  return fn === 'switchToMainFrame' ? null : false;
+}
 async function ensureInitHook(ctx, pageId, entry) {
   if (entry.initHook) return;
   entry.initHook = true;
@@ -87,23 +100,71 @@ async function ensureInitHook(ctx, pageId, entry) {
   // The page's own session: a paused page only serves the session that holds the debugger.
   const cdp = page._client();
   const scripts = {};
-  cdp.on('Debugger.scriptParsed', (e) => { if (e.url === INIT_SOURCE_URL) scripts[e.scriptId] = true; });
-  await cdp.send('Debugger.enable');
+  const onParsed = (e) => { if (e.url === INIT_SOURCE_URL) scripts[e.scriptId] = true; };
+  cdp.on('Debugger.scriptParsed', onParsed);
+  try {
+    await cdp.send('Debugger.enable');
+  } catch (e) {
+    // settings.javascriptEnabled = false: Chromium refuses the Debugger domain ("Script
+    // execution is prohibited"), and a page that runs no script has no onInitialized pause.
+    // Not failing here keeps page creation and open() alive (Session 14: casper/open.js and
+    // urls.js hung on it); applyConfig installs the hook once JavaScript is enabled again.
+    cdp.off('Debugger.scriptParsed', onParsed);
+    entry.initHook = false;
+    return;
+  }
   cdp.on('Debugger.paused', async (ev) => {
     const top = ev.callFrames && ev.callFrames[0];
     const ours = top && scripts[top.location.scriptId];
+    let lifted = null;
     try {
       if (ours && (getCfg(ctx, pageId).handlers || {}).onInitialized) {
         entry.initPaused = cdp;
         entry.frame = null;
-        await ctx.dispatchWait(ctx, pageId, 'initialized', [], 30000);
+        // The handler normally runs as a queued dispatch. If the runtime is blocked on a call
+        // that met this navigation, that call hands the event over on its `retry` reply
+        // instead (gb-host.js navigationRetry) and its repeat releases the pause (initRelease).
+        const reposted = new Promise((r) => { entry.initRelease = r; });
+        entry.initLifted = new Promise((r) => { lifted = r; });
+        const handled = ctx.dispatchWait(ctx, pageId, 'initialized', [], 30000);
+        (entry.pauseWaiters || []).splice(0).forEach((f) => f());
+        await Promise.race([handled, reposted]);
       }
     } finally {
       entry.initPaused = null;
+      entry.initRelease = null;
+      entry.initHandedOver = false;
       try { await cdp.send('Debugger.resume'); } catch { /* page already navigated away */ }
+      if (lifted) lifted();
     }
   });
   await page.evaluateOnNewDocument('if (window === window.top) { debugger; }\n//# sourceURL=' + INIT_SOURCE_URL);
+}
+
+// Resolves when the page next pauses for onInitialized (Session 14). A call that is in
+// flight at that moment cannot finish (the new document is paused, the old one is gone),
+// so gb-host.js races its calls against this and retries them (navigationRetry).
+// `cancel()` drops the waiter once the call has finished.
+function pauseSignal(entry) {
+  let fire;
+  const p = new Promise((r) => { fire = r; });
+  const list = entry.pauseWaiters = entry.pauseWaiters || [];
+  list.push(fire);
+  p.cancel = () => { const i = list.indexOf(fire); if (i >= 0) list.splice(i, 1); };
+  return p;
+}
+
+// Resolves once a blocking sync call is in flight, or when `until` settles.
+function syncStarted(ctx, until) {
+  return new Promise((r) => {
+    let over = false;
+    until.then(() => { over = true; }, () => { over = true; });
+    (function poll() {
+      if (over) return;
+      if (ctx.syncInFlight > 0) return r();
+      setTimeout(poll, 10);
+    })();
+  });
 }
 
 // One 'request' handler per target page. It re-reads live state on every request,
@@ -132,6 +193,19 @@ async function ensureIntercept(ctx, pageId, entry) {
       if (req.postData()) data.postData = req.postData();
       if (ctx.syncInFlight > 0) {
         ctx.emit(pageId, 'resourceRequested', { request: data, late: true });
+      } else if (req.isNavigationRequest() && !entry.navigating && !entry.hostNav) {
+        // A navigation the page started itself (Session 14). The runtime may block on a call
+        // right after this request arrived (CasperJS's next step), and that call cannot finish
+        // while the navigation is held (gb-host.js navigationGuard), nor the handler run before
+        // it returns. So the hold ends when a sync call starts: the request proceeds unchanged,
+        // and the handler, which still runs once the runtime is free, is too late to change it.
+        const handled = ctx.dispatchWait(ctx, pageId, 'resourceRequested', { request: data }, 15000);
+        held = await Promise.race([handled, syncStarted(ctx, handled).then(() => null)]);
+        if (held === null) {
+          handled.then((act) => {
+            if (act && (act.abort || act.url || act.headers)) process.stderr.write('ghostbridge: onResourceRequested for ' + url + ': too late (a blocking call was in flight), request sent unchanged\n');
+          });
+        }
       } else {
         held = await ctx.dispatchWait(ctx, pageId, 'resourceRequested', { request: data }, 15000);
       }
@@ -503,7 +577,7 @@ async function createTarget(ctx, pageId) {
       // A sync op (evaluate, page.injectJs) is blocking the runtime:
       // piggyback the alert on that op's response so onAlert fires
       // before the call returns, as in PhantomJS.
-      ctx.piggyback.push({ pageId, type: 'alert', arg: message });
+      ctx.piggyback.push({ pageId, type: 'alert', arg: message, order: ctx.eventOrder = (ctx.eventOrder || 0) + 1 });
     }
     try { if (type === 'alert') await d.accept(); else await d.dismiss(); } catch { /* already handled */ }
     if (type === 'alert' && !piggybacked) {
@@ -540,6 +614,9 @@ async function createTarget(ctx, pageId) {
         headers: headerList(req.headers()), time,
       } });
     }
+    // A main-frame navigation is under way until its document commits (or the request ends
+    // without one): Chromium holds DevTools commands meanwhile (gb-host.js serverKick).
+    if (mainNav(req)) entry.navCommitPending = true;
     if (mainNav(req) && !entry.navigating) {
       // A main-frame navigation the page started itself (link, form submit,
       // location change): no op is waiting on it, so its 'load' raises loadFinished.
@@ -555,12 +632,14 @@ async function createTarget(ctx, pageId) {
     emit('resourceReceived', [responseInfo(res, 'start')]);
   });
   tpage.on('requestfinished', (req) => {
+    if (mainNav(req)) entry.navCommitPending = false;
     if (isBrowserIconFetch(req)) return;
     if (!live().onResourceReceived) return;
     const res = req.response();
     if (res) emit('resourceReceived', [responseInfo(res, 'end')]);
   });
   tpage.on('requestfailed', (req) => {
+    if (mainNav(req)) entry.navCommitPending = false;
     if (isBrowserIconFetch(req)) return;
     if (!live().onResourceError) return;
     const f = req.failure();
@@ -576,6 +655,7 @@ async function createTarget(ctx, pageId) {
     emit('loadFinished', 'success');
   });
   tpage.on('framenavigated', (frame) => {
+    if (frame === tpage.mainFrame()) entry.navCommitPending = false;
     if (frame === tpage.mainFrame() && live().onUrlChanged) emit('urlChanged', [frame.url()]);
   });
   return entry;
@@ -825,6 +905,7 @@ async function handlePageOp(ctx, payload) {
   }
   const entry = await ensureTarget(ctx, pageId);
   const page = entry.page;
+  if (entry.initPaused && FRAME_SWITCH_OPS.indexOf(fn) >= 0) return pausedFrameSwitch(entry, fn);
   if (entry.initPaused) {
     if (PAUSED_OPS.indexOf(fn) < 0) throw new Error('not available inside page.onInitialized (the page is paused before its scripts run)');
     if (fn === 'evaluateJavaScript') return evalPaused(entry, '(function(){ var f = (0, eval)("(" + ' + JSON.stringify(a.src) + ' + ")"); return typeof f === "function" ? f() : f; })', []);
@@ -892,14 +973,21 @@ async function handlePageOp(ctx, payload) {
       entry.frame = null;
       if (getCfg(ctx, pageId).handlers.onNavigationRequested) ctx.emit(pageId, 'navigationRequested', [page.url(), type, true, true]);
       entry.navigating = true;
-      let status = 'success';
-      try {
-        const opts = { waitUntil: 'load', timeout: 30000 };
-        if (a.how === 'reload') await page.reload(opts);
-        else if (a.how === 'back') await page.goBack(opts);
-        else await page.goForward(opts);
-      } catch { status = 'fail'; } finally { entry.navigating = false; }
-      ctx.emit(pageId, 'loadFinished', status);
+      // reload/goBack/goForward return at once, as in PhantomJS, and loadFinished follows the
+      // load (Session 14). Waiting for the load inside this blocking call left the new
+      // document's onInitialized pause with no free runtime to run its handler (30 s stall,
+      // then 'fail'; CasperJS casper/wait.js reload().waitForText hung).
+      ctx.state.inFlightOpens++;
+      (async () => {
+        let status = 'success';
+        try {
+          const opts = { waitUntil: 'load', timeout: 30000 };
+          if (a.how === 'reload') await page.reload(opts);
+          else if (a.how === 'back') await page.goBack(opts);
+          else await page.goForward(opts);
+        } catch { status = 'fail'; } finally { entry.navigating = false; }
+        ctx.emit(pageId, 'loadFinished', status);
+      })().finally(() => { ctx.state.inFlightOpens = Math.max(0, ctx.state.inFlightOpens - 1); });
       return null;
     }
     case 'stop':
@@ -916,9 +1004,22 @@ async function handlePageOp(ctx, payload) {
       entry.frame = f;
       return true;
     }
+    case 'switchToParentFrame': {
+      const cur = frameOf(entry);
+      const up = cur.parentFrame();
+      if (!up) return false; // already the main frame
+      entry.frame = up === page.mainFrame() ? null : up;
+      return true;
+    }
     case 'switchToMainFrame':
       entry.frame = null;
       return null;
+    case 'childFramesCount':
+      return frameOf(entry).childFrames().length;
+    case 'childFramesName':
+      return frameOf(entry).childFrames().map((k) => k.name());
+    case 'frameName':
+      return frameOf(entry).name();
     case 'uploadFile': {
       const h = await frameOf(entry).$(a.selector);
       if (!h) throw new Error('uploadFile: no element matches ' + a.selector);
@@ -964,4 +1065,4 @@ function startIncludeJs(ctx, payload, dispatch) {
   return true;
 }
 
-module.exports = { evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, installFileCookies, removeContentFiles, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };
+module.exports = { pauseSignal, evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, installFileCookies, removeContentFiles, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };

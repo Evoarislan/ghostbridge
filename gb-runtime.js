@@ -67,15 +67,23 @@
     var xhr = new XMLHttpRequest();
     xhr.open('POST', CHANNEL, false); // false => SYNCHRONOUS, blocks the runtime
     xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.send(JSON.stringify({ op: op, payload: payload }));
+    // `evs`: the host events whose handlers are running now (innermost last), so the host
+    // can tell a call made from inside page.onInitialized from one made by other code.
+    xhr.send(JSON.stringify({ op: op, payload: payload, evs: __evs.slice() }));
     if (xhr.status !== 200) throw new Error('ghostbridge: channel HTTP ' + xhr.status);
     var resp = JSON.parse(xhr.responseText || '{}');
     // Page events raised while this call blocked (e.g. alerts): run them now,
     // before the call returns.
-    if (resp.events) resp.events.forEach(function (ev) { window.__gbDispatch(ev.pageId, ev.type, ev.arg); });
+    if (resp.events) resp.events.forEach(function (ev) { window.__gbDispatch(ev.pageId, ev.type, ev.arg, ev.seq); });
+    // `retry` (Session 14): the call met a page-initiated navigation (its document went away,
+    // or the new one is paused for onInitialized). The events PhantomJS would already have
+    // delivered by now came with the reply and ran above; send the same call again.
+    if (resp.retry) return postSync(op, Object.assign({}, payload, { __gbRetry: (payload.__gbRetry | 0) + 1 }));
     if (!resp.ok) throw new Error(resp.error || ('channel op ' + op + ' failed'));
     return resp.value;
   }
+  var __evs = [];
+  var __seen = {};
 
   function postAsync(op, payload) {
     try {
@@ -382,6 +390,26 @@
   };
   Webpage.prototype.switchToFrame = function (target) { return pageOp(this, 'switchToFrame', { target: target }); };
   Webpage.prototype.switchToMainFrame = function () { pageOp(this, 'switchToMainFrame'); };
+  Webpage.prototype.switchToParentFrame = function () { return pageOp(this, 'switchToParentFrame'); };
+  Webpage.prototype.childFramesCount = function () { return pageOp(this, 'childFramesCount'); };
+  Webpage.prototype.childFramesName = function () { return pageOp(this, 'childFramesName'); };
+  // frameContent / framePlainText: content / plainText already follow the current frame.
+  Object.defineProperty(Webpage.prototype, 'frameContent', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'content'); },
+  });
+  Object.defineProperty(Webpage.prototype, 'framePlainText', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'plainText'); },
+  });
+  Object.defineProperty(Webpage.prototype, 'frameName', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'frameName'); },
+  });
+  Object.defineProperty(Webpage.prototype, 'currentFrameName', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'frameName'); },
+  });
   Webpage.prototype.uploadFile = function (selector, file) {
     pageOp(this, 'uploadFile', { selector: String(selector), files: [].concat(file).map(String) });
   };
@@ -594,7 +622,17 @@
       setHeader: function (k, v) { (act.headers = act.headers || {})[String(k)] = String(v); warn('setHeader()'); },
     };
   }
-  window.__gbDispatch = function (pageId, type, arg) {
+  // An event can reach the runtime twice: as a queued dispatch and, earlier, on a `retry`
+  // reply (postSync above). `seq` identifies it; the second delivery is dropped.
+  window.__gbDispatch = function (pageId, type, arg, seq) {
+    if (seq != null) {
+      if (__seen[seq]) return undefined;
+      __seen[seq] = 1;
+    }
+    __evs.push(seq != null ? seq : 0);
+    try { return dispatchEvent(pageId, type, arg); } finally { __evs.pop(); }
+  };
+  function dispatchEvent(pageId, type, arg) {
     if (pageId === 'server' && type === 'request') return window.__gbServe(arg);
     var page = __pages[pageId];
     if (!page) return;
@@ -629,7 +667,7 @@
     } catch (e) {
       postSync('stream', { stream: 'stderr', data: 'ghostbridge: handler error: ' + (e && e.message || e) + '\n' });
     }
-  };
+  }
 
   // ---------------- globals the user script sees ----------------
   // phantom.onError(msg, trace): PhantomJS calls it for an uncaught error in the
