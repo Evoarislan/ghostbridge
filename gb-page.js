@@ -207,7 +207,10 @@ async function ensureIntercept(ctx, pageId, entry) {
       if (req.postData()) data.postData = req.postData();
       if (ctx.syncInFlight > 0) {
         ctx.emit(pageId, 'resourceRequested', { request: data, late: true });
-      } else if (req.isNavigationRequest() && !entry.navigating && !entry.hostNav) {
+      } else if (req.isNavigationRequest() && ((!entry.navigating && !entry.hostNav) || entry.asyncNav)) {
+        // reload/back/forward too (entry.asyncNav): those return at once, so the runtime is
+        // free to make the same blocking call (Session 14 R3, casper wait.js reload().waitFor:
+        // a 15 s stall per hit, the waitFor timing out).
         // A navigation the page started itself (Session 14). The runtime may block on a call
         // right after this request arrived (CasperJS's next step), and that call cannot finish
         // while the navigation is held (gb-host.js navigationGuard), nor the handler run before
@@ -1289,7 +1292,7 @@ async function handlePageOpLive(ctx, payload) {
       const type = a.how === 'reload' ? 'Reload' : 'BackOrForward';
       entry.frame = null;
       if (getCfg(ctx, pageId).handlers.onNavigationRequested) ctx.emit(pageId, 'navigationRequested', [page.url(), type, true, true]);
-      entry.navigating = true;
+      entry.navigating = true; entry.asyncNav = true;
       // reload/goBack/goForward return at once, as in PhantomJS, and loadFinished follows the
       // load (Session 14). Waiting for the load inside this blocking call left the new
       // document's onInitialized pause with no free runtime to run its handler (30 s stall,
@@ -1302,7 +1305,7 @@ async function handlePageOpLive(ctx, payload) {
           if (a.how === 'reload') await page.reload(opts);
           else if (a.how === 'back') await page.goBack(opts);
           else await page.goForward(opts);
-        } catch { status = 'fail'; } finally { entry.navigating = false; }
+        } catch { status = 'fail'; } finally { entry.navigating = false; entry.asyncNav = false; }
         ctx.emit(pageId, 'loadFinished', status);
       })().finally(() => { ctx.state.inFlightOpens = Math.max(0, ctx.state.inFlightOpens - 1); });
       return null;

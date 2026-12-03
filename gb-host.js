@@ -364,7 +364,9 @@ async function handleChannel(req, res, ctx) {
   // evaluate and page ops can trigger page-side alerts while the runtime is
   // blocked on this very request. Alerts raised meanwhile ride on the reply
   // (`events`) and run in the runtime before the sync call returns.
-  const blocking = op === 'evaluate' || op === 'page';
+  // pageConfig too (Session 14 R3): applying a setting sends DevTools commands to the page,
+  // which Chromium holds while a page-started navigation is under way (see serverKick).
+  const blocking = op === 'evaluate' || op === 'page' || op === 'pageConfig';
   if (blocking) ctx.syncInFlight++;
   const done = () => { if (blocking) ctx.syncInFlight--; };
   const reply = (obj) => {
@@ -505,12 +507,24 @@ async function handleChannel(req, res, ctx) {
   if (op === 'pageConfig') {
     // viewportSize / settings changes from the script; applied live if the page exists.
     const { pageId, config } = payload || {};
+    // A setting changed while the page runs a navigation it started itself (CasperJS: the
+    // next test's casper.start() reuses the page while the previous test's
+    // document.location = ... is still loading from the selftest webserver, wait.js) cannot
+    // be applied before that navigation commits, and the navigation may wait on the
+    // runtime. It takes the same guarded path as page calls: hand the pending events over,
+    // answer `retry`, apply on the repeat (Session 14 R3).
     try {
       pageSupport.mergeCfg(ctx, pageId, config);
-      await pageSupport.applyConfig(ctx, pageId);
-      return sendJson(res, { ok: true });
+      const target = ctx.targetPages[pageId];
+      if (target) {
+        const r = await navigationGuard(ctx, target, pageId, payload, (msg || {}).evs, () => pageSupport.applyConfig(ctx, pageId));
+        if (r.retry) return reply({ ok: false, retry: true, events: r.retry });
+      } else {
+        await pageSupport.applyConfig(ctx, pageId);
+      }
+      return reply({ ok: true });
     } catch (e) {
-      return sendJson(res, { ok: false, error: 'pageConfig: ' + (e && e.message ? e.message : String(e)) });
+      return reply({ ok: false, error: 'pageConfig: ' + (e && e.message ? e.message : String(e)) });
     }
   }
 
@@ -615,6 +629,10 @@ function handleStdin(res, ctx, fn) {
 const NAV_RETRY_PAGE_OPS = {
   content: 1, plainText: 1, evaluateJavaScript: 1, evaluateAsync: 1, injectJs: 1,
   childFramesCount: 1, childFramesName: 1, frameName: 1, scrollPosition: 1, setScrollPosition: 1,
+  // CasperJS reads page.windowName in every onLoadFinished; read during the next navigation it
+  // met 'Execution context was destroyed' or waited on the selftest webserver (Session 14 R3,
+  // http_status.js, wait.js).
+  windowName: 1, title: 1,
 };
 const NAV_GONE = /Execution context was destroyed|Cannot find context with specified id|detached Frame|frame got detached/i;
 const NAV_MAX_RETRIES = 3;
