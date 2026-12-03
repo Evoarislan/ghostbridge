@@ -222,6 +222,11 @@ out=$(node test/casper-r2-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CASPER R2 OK"; then ok "casper round 2 surfaces"; else bad "casper r2 check (rc=$rc): $out"; fi
 
+# 10i. default page User-Agent is PhantomJS 2.1.1's string (defaultPageSettings, page.settings, navigator, wire); a script-set UA replaces it (Session 14 R3, casperjs agent.js)
+out=$(node test/default-ua-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^DEFAULT UA OK"; then ok "default User-Agent presents as PhantomJS"; else bad "default-ua check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'

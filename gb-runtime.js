@@ -169,6 +169,9 @@
   // phantom.defaultPageSettings: the settings a new webpage starts with (PhantomJS
   // 2.1.1 key set). userAgent is the one a new page really sends, so it matches
   // page.settings.userAgent below. CasperJS reads it at module load (casper.js).
+  // Session 14 R3 item 4: the bridge is the PhantomJS stand-in, so the default UA is PhantomJS
+  // 2.1.1's own Linux string, not Chromium's HeadlessChrome. A script-set value is untouched.
+  var __defaultUA = 'Mozilla/5.0 (Unknown; Linux x86_64) AppleWebKit/538.1 (KHTML, like Gecko) PhantomJS/2.1.1 Safari/538.1';
   phantom.defaultPageSettings = {
     XSSAuditingEnabled: false,
     javascriptCanCloseWindows: true,
@@ -176,7 +179,7 @@
     javascriptEnabled: true,
     loadImages: true,
     localToRemoteUrlAccessEnabled: false,
-    userAgent: navigator.userAgent,
+    userAgent: __defaultUA,
     webSecurityEnabled: true,
   };
   // phantom.defaultErrorHandler(message, stack): PhantomJS 2.1.1's built-in handler,
@@ -213,7 +216,7 @@
     var settingsTarget = {
       javascriptEnabled: true,
       loadImages: true,
-      userAgent: navigator.userAgent,
+      userAgent: __defaultUA,
     };
     this.settings = new Proxy(settingsTarget, {
       set: function (t, k, v) { t[k] = v; self.__pushConfig(); return true; },
