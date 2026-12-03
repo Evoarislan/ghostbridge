@@ -604,6 +604,19 @@ async function createTarget(ctx, pageId) {
 
   // Resource and navigation events. Only forwarded when the script set the handler.
   const mainNav = (req) => req.isNavigationRequest() && req.frame() === tpage.mainFrame();
+  // Sub-frame loads the page starts itself (Session 14): PhantomJS raises the page-level
+  // loadStarted / onNavigationRequested(isMainFrame=false) / loadFinished for them, and
+  // CasperJS re-enters its current frame from that onLoadFinished.
+  const isSubframeNav = (req) => req.isNavigationRequest() && req.frame() && req.frame() !== tpage.mainFrame();
+  const frameIdOf = (f) => (f && (f._id || f.id)) || null;
+  const subLoads = new Map(); // frameId -> announced with loadStarted, awaiting loadFinished
+  const subLoadDone = (fid, status) => {
+    if (!fid || !subLoads.has(fid)) return;
+    subLoads.delete(fid);
+    emit('loadFinished', status || 'success');
+  };
+  tpage._client().on('Page.frameStoppedLoading', (e) => subLoadDone(e.frameId));
+  tpage.on('framedetached', (f) => subLoadDone(frameIdOf(f), 'success'));
   tpage.on('request', (req) => {
     if (isBrowserIconFetch(req)) return;
     const h = live();
@@ -624,6 +637,13 @@ async function createTarget(ctx, pageId) {
       if (h.onLoadStarted) emit('loadStarted', []);
       if (h.onNavigationRequested) emit('navigationRequested', [req.url(), entry.nextNav, true, true]);
       entry.nextNav = 'Other';
+    } else if (isSubframeNav(req) && !entry.navigating && !entry.hostNav && !entry.pageNav) {
+      const fid = frameIdOf(req.frame());
+      if (fid && !subLoads.has(fid)) {
+        subLoads.set(fid, true);
+        if (h.onLoadStarted) emit('loadStarted', []);
+        if (h.onNavigationRequested) emit('navigationRequested', [req.url(), 'Other', true, false]);
+      }
     }
   });
   tpage.on('response', (res) => {
@@ -640,6 +660,7 @@ async function createTarget(ctx, pageId) {
   });
   tpage.on('requestfailed', (req) => {
     if (mainNav(req)) entry.navCommitPending = false;
+    if (isSubframeNav(req)) subLoadDone(frameIdOf(req.frame()), 'fail');
     if (isBrowserIconFetch(req)) return;
     if (!live().onResourceError) return;
     const f = req.failure();
