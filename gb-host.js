@@ -383,6 +383,7 @@ async function handleChannel(req, res, ctx) {
 
   if (op === 'evaluate') {
     const { pageId, src, args } = payload || {};
+    if (ctx.selfClosed && ctx.selfClosed[pageId]) return reply({ ok: true, value: null }); // gb-page.js onSelfClosed
     let target;
     try { target = await pageSupport.ensureTarget(ctx, pageId); } catch (e) {
       return reply({ ok: false, error: 'no such page ' + pageId });
@@ -391,7 +392,7 @@ async function handleChannel(req, res, ctx) {
       // Reconstruct the user function in the TARGET page (current frame) and call
       // it with args. The value comes back synchronously to the script because the
       // runtime is blocked on the sync XHR until we respond here.
-      const r = await navigationGuard(ctx, target, pageId, payload, (msg || {}).evs, () => {
+      const r = await pageSupport.onSelfClosed(ctx, pageId, () => navigationGuard(ctx, target, pageId, payload, (msg || {}).evs, () => {
         if (target.initPaused) {
           // inside page.onInitialized: the page is paused, see gb-page.js evalPaused
           return pageSupport.evalPaused(target, src, args || []);
@@ -400,7 +401,7 @@ async function handleChannel(req, res, ctx) {
           (s, a) => { const f = eval('(' + s + ')'); return f(...a); },
           src, args || []
         );
-      });
+      })) || { value: null };
       if (r.retry) return reply({ ok: false, retry: true, events: r.retry });
       return reply({ ok: true, value: r.value });
     } catch (e) {

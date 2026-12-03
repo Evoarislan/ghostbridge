@@ -38,8 +38,13 @@ function createServerHost(ctx, deliver) {
       pending.set(reqId, res);
       res.on('close', () => pending.delete(reqId));
       ctx.state.lastActivity = Date.now();
+      // Header names as the client sent them (PhantomJS's webserver keeps their case; Node's
+      // req.headers lowercases them). CasperJS headers.js reads request.headers["User-Agent"].
       const headers = {};
-      for (const [k, v] of Object.entries(req.headers)) headers[k] = Array.isArray(v) ? v.join(', ') : v;
+      const raw = req.rawHeaders || [];
+      for (let i = 0; i + 1 < raw.length; i += 2) {
+        headers[raw[i]] = Object.prototype.hasOwnProperty.call(headers, raw[i]) ? headers[raw[i]] + ', ' + raw[i + 1] : raw[i + 1];
+      }
       await deliver('server', 'request', {
         serverId: id, reqId,
         method: req.method, url: req.url, httpVersion: req.httpVersion,

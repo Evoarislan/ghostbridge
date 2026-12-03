@@ -49,7 +49,7 @@ var ok = server.listen('127.0.0.1:${port}', function (request, response) {
     response.statusCode = 201;
     response.setHeader('Content-Type', 'text/plain');
     response.setHeader('X-Probe', 'yes');
-    response.write(JSON.stringify({ m: request.method, u: request.url, v: request.httpVersion, ua: request.headers['user-agent'], post: typeof request.post }));
+    response.write(JSON.stringify({ m: request.method, u: request.url, v: request.httpVersion, ua: request.headers['User-Agent'], post: typeof request.post }));
     response.write('|tail');
     response.close();
   } else if (request.url === '/form') {

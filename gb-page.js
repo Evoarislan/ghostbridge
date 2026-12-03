@@ -786,6 +786,7 @@ async function createTarget(ctx, pageId, adopt) {
   // A page the page itself closed (window.close() from its opener): PhantomJS raises onClosing.
   tpage.on('close', () => {
     if (!entry.popup || entry.closedByScript || ctx.targetPages[pageId] !== entry) return;
+    (ctx.selfClosed = ctx.selfClosed || {})[pageId] = true;
     delete ctx.targetPages[pageId];
     if (ctx.pageConfigs) delete ctx.pageConfigs[pageId];
     ctx.state.openPages = Math.max(0, ctx.state.openPages - 1);
@@ -1080,7 +1081,30 @@ async function sendEvent(entry, type, args) {
   }
 }
 
+// A popup the page closed itself (window.close()): PhantomJS queues that close, so calls the
+// script makes in the same turn (CasperJS click() evaluates right after the click) still return.
+// Chromium closes the target at once; calls on it, in flight or later, return null instead of
+// failing with 'Target closed' or reopening a fresh page under the old id (multiplepopups.js).
+// (page.evaluate goes through the host's 'evaluate' op, which uses the same rule.)
 async function handlePageOp(ctx, payload) {
+  return onSelfClosed(ctx, payload && payload.pageId, () => handlePageOpLive(ctx, payload));
+}
+
+async function onSelfClosed(ctx, pid, fn) {
+  if (ctx.selfClosed && ctx.selfClosed[pid]) return null;
+  const before = ctx.targetPages[pid];
+  try {
+    return await fn();
+  } catch (e) {
+    // The failure can reach here before the target's 'close' event: a popup the script did not
+    // close counts as self-closed.
+    const gone = (ctx.selfClosed && ctx.selfClosed[pid]) || (before && before.popup && !before.closedByScript);
+    if (gone && /Target closed|Session closed|detached/i.test(String(e && e.message))) return null;
+    throw e;
+  }
+}
+
+async function handlePageOpLive(ctx, payload) {
   const { pageId, fn, args } = payload || {};
   const a = args || {};
   if (fn === 'setProxy') {
@@ -1274,4 +1298,4 @@ function startIncludeJs(ctx, payload, dispatch) {
   return true;
 }
 
-module.exports = { pauseSignal, evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, installFileCookies, removeContentFiles, errorPayload, handlePageOp, startIncludeJs, printableTemplate, openableUrl };
+module.exports = { pauseSignal, evalPaused, mergeCfg, applyConfig, ensureIntercept, ensureTarget, closeTarget, frameOf, cookieOp, installFileCookies, removeContentFiles, errorPayload, handlePageOp, onSelfClosed, startIncludeJs, printableTemplate, openableUrl };

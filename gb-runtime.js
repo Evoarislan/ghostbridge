@@ -554,7 +554,9 @@
     var req = { method: r.method, url: r.url, httpVersion: r.httpVersion, headers: r.headers };
     if (r.postRaw != null) {
       req.postRaw = r.postRaw;
-      req.post = /^application\/x-www-form-urlencoded/i.test(r.headers['content-type'] || '') ? parseForm(r.postRaw) : r.postRaw;
+      var ctype = '';
+      for (var hk in r.headers) if (hk.toLowerCase() === 'content-type') ctype = r.headers[hk];
+      req.post = /^application\/x-www-form-urlencoded/i.test(ctype || '') ? parseForm(r.postRaw) : r.postRaw;
     }
     var res = new Response(r.reqId);
     try {
