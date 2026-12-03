@@ -237,6 +237,11 @@ out=$(node test/child-process-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CHILD PROCESS OK"; then ok "child_process.spawn works"; else bad "child-process check (rc=$rc): $out"; fi
 
+# 10l. evaluate that makes the page navigate returns after onLoadStarted/onNavigationRequested ran; child_process surface (Session 14 verdict round, casper navigation.js)
+out=$(node test/child-nav-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^CHILD NAV OK"; then ok "page-requested navigation is announced before evaluate returns"; else bad "child-nav check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'

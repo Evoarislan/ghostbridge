@@ -1,0 +1,3 @@
+a73087039164958442a44716004121d4  examples/injectme.js
+dec3a8a0beb2f52a773c005af9cb4eb8  examples/loadspeed.js
+e28e65e99642d8fbc8e987c4bb59248f  examples/rasterize.js

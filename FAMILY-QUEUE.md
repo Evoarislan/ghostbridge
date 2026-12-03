@@ -269,8 +269,12 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   it spawns. If CasperJS fails, spooky stays dead with that reason.
 
 ## 8. casperjs (the finale)
-- STATUS: NOT VERIFIED (Session 11, 2026-11-25; Rounds 1-4 of the finale, Session 14, no receipt; see
-  SESSION-14-RESULT.md). Round 4 (local `f473de1`): multiplepopups.js fixed. CasperJS's fs lookups now take
+- STATUS: NOT VERIFIED (Session 14 verdict round: two identical full 67-file runs on `4171c4b`, 1242 executed,
+  1236 passed, 6 failed, 0 dubious, 0 timeouts; the failures are the carved-out onerror.js 1 and http_status.js 1xx 3,
+  plus wait.js 2 (timing assertions, not carved out), so no receipt, rcpt-0007 not written. child_process.spawn and
+  the navigation announcement landed; gate 62 PASS; regressions phantom 63/0/12, phantom-html-to-pdf 36/36. CLI chunk
+  (34 files) NOT RUN: Python 2 member tooling. See SESSION-14-RESULT.md "Verdict round".) Earlier: Rounds 1-4 of the
+  finale, Session 14, no receipt. Round 4 (local `f473de1`): multiplepopups.js fixed. CasperJS's fs lookups now take
   37 sync calls per run instead of 1622 (`fs.absolute` is computed in the runtime; isFile/exists/isDirectory use
   per-turn directory listings, gate check 10j). No assertion failed in 20 runs; 18 of them completed under a 60 s
   limit. wait.js is a stable 16/17 (10/10 runs). waitForExec() is not a bridge environment fault: the harness does

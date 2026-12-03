@@ -525,3 +525,64 @@ SIGTERM). Those were not crashes. Not investigated further this round: unstable,
 4. **~30 s stall** in some popup/multiplepopups runs (pre-existing). Harmless at the full-run harness's 180 s
    limit, but it makes run times uneven.
 5. **CLI chunk** (34 files) NOT RUN (Python 2 member tooling).
+
+
+## Verdict round (casperjs, final run pair): NO RECEIPT
+
+Bridge: `4171c4b` (code) plus gate-script commit; HEAD before this round `9d0edf8`. Runs: `run-chunks.sh`,
+67 selftest files, one per chunk, 180 s limit, `SHELL=/bin/bash` exported (the harness does not export it; stated in
+`evidence/s14-v2/ENV-NOTE.txt`, `s14-v3/ENV-NOTE.txt`). Per-file results: `evidence/s14-v1/`, `s14-v2/`, `s14-v3/`
+(`summary.tsv` each; raw `s14-v*.out`).
+
+### Fix round (reviewed, kept)
+The uncommitted fix-round code was reviewed and kept: new `gb-child.js` plus runtime/host/page wiring give
+`require('child_process').spawn` (stdout/stderr `data`, `exit`, `kill`, pid 0 after exit, signal-killed exit code =
+signal number). Page-requested main-frame navigations are announced before the evaluate reply returns (navigation.js
+"response is consistent with the internal page"). Gate gained: syntax `gb-child.js`, check 10k
+(`test/child-process-check.js`, new) and 10l (`test/child-nav-check.js`, from the fix round).
+Gate: ALL TESTS PASS, **62** `PASS:` lines (`evidence/s14-v-gate-final.txt`; 61 on the code commit,
+`s14-v-gate-after-fix.txt`, plus 10l).
+
+### Runs
+| Run | Bridge | Files | Executed | Passed | Failed | Dubious | Timeouts | Total |
+|---|---|---|---|---|---|---|---|---|
+| 1 (pre-fix, not counted) | `9d0edf8` | 67 | 1219 | 1213 | 6 | 0 | 0 | 476 s |
+| 2 | `4171c4b` | 67 | 1242 | 1236 | 6 | 0 | 0 | 488 s |
+| 3 | `4171c4b` | 67 | 1242 | 1236 | 6 | 0 | 0 | 471 s |
+
+Runs 2 and 3 are identical in outcome: 64 files fully green; the same four files fail with the same counts.
+(Run labels in the evidence are `s14-v1`, `s14-v2`, `s14-v3`.)
+
+| File | Run 2 | Run 3 |
+|---|---|---|
+| casper/onerror.js | 0/1 (engine wording, carved out) | 0/1 |
+| http_status.js | 154/157 (1xx, carved out) | 154/157 |
+| casper/wait.js | 38/40: 2 failed | 38/40: 2 failed |
+| casper/navigation.js | 8/8 | 8/8 |
+| casper/multiplepopups.js | green | green |
+
+wait.js failures (same two in both runs, not carved out):
+1. `waitFor() can not run a last test function after timeout` (a 75 ms window, polled every 50 ms).
+2. `shell script to trap TERM signal run and killed in more than 1500ms and in less than or equal to 1800ms`: got
+   1820 ms (run 2) and 1856 ms (run 3). Alone, 3 further runs: 1802 ms (fail), 1925 ms (fail), pass.
+waitForExec() itself now works (spawn, stdout, exit codes, kill, TERM-trap exit code 9 all pass). The two failures
+are timing margins (the test allows 300 ms over the 1500 ms the script waits; the run ends 300-420 ms over). A
+standalone script on the bridge (TERM at 500 ms, KILL 1000 ms later) sees the exit 7-12 ms after the KILL, so the
+bridge's own delivery is not the overhead; the remainder is CasperJS's 50 ms poll steps and load on this machine
+(load average about 3). I did not find a small obvious bridge fix, and the one fix attempt for this target was spent.
+
+### Receipt decision
+**No receipt.** Carved-out failures (onerror.js 1, http_status.js 3) stand. wait.js is not 17/17 (not all its
+assertions pass) in both runs, and the brief excludes wait.js from the carve-out. rcpt-0007 not written; chain
+unchanged.
+
+### Invariants
+Member package: 295 files md5-identical before and after (`s14-v-package-md5-before.txt`, `-after.txt`). Examples
+md5 identical before and after (`s14-v-examples-md5-before.txt`; loadspeed `dec3a8a0...`, rasterize `e28e65e9...`,
+injectme `a7308704...`; also gate check 10). CLI chunk (34 files): NOT RUN, `tests/clitests/runtests.py` is Python 2
+member tooling that dies on Python 3.12; member files are not modified.
+
+### Regressions (final code)
+- phantom suite check `--per-file`: **63 / 0 / 12** (`s14-v-regression-phantom-suite-check.txt`).
+- phantom-html-to-pdf verdict-style run with the eager-open preload: **36 passing**, exit 0
+  (`s14-v-regression-phantom-html-to-pdf-verdict-style.txt`).

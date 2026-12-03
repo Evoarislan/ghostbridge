@@ -1,0 +1,57 @@
+
+
+  phantom html to pdf
+    phantom-server
+      ✓ should set number of pages correctly (4154ms)
+      ✓ should create a pdf file (252ms)
+      ✓ should work with multiple phantom paths (3202ms)
+      ✓ should wait for page js execution (423ms)
+      ✓ should wait for page async js execution (541ms)
+      ✓ should allow define a custom var name for page js execution (337ms)
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should throw timeout when waiting for page js execution (1891ms)
+      ✓ should return output with logged phantomjs messages (413ms)
+      ✓ should return output with logged console messages (356ms)
+      ✓ should trim logs for long base64 encoded images (337ms)
+      ✓ should allow to inject js files to the page (267ms)
+      ✓ should include user defined cookies in http requests (245ms)
+      ✓ should reject local files (540ms)
+      ✓ should allow local files when allowLocalFilesAccess (353ms)
+    dedicated-process
+      ✓ should set number of pages correctly (2806ms)
+      ✓ should create a pdf file (1861ms)
+      ✓ should work with multiple phantom paths (3698ms)
+      ✓ should wait for page js execution (1898ms)
+      ✓ should wait for page async js execution (1907ms)
+      ✓ should allow define a custom var name for page js execution (1896ms)
+      ✓ should throw timeout when waiting for page js execution (506ms)
+      ✓ should return output with logged phantomjs messages (1287ms)
+      ✓ should return output with logged console messages (1813ms)
+      ✓ should trim logs for long base64 encoded images (1887ms)
+      ✓ should allow to inject js files to the page (1677ms)
+      ✓ should include user defined cookies in http requests (1644ms)
+      ✓ should reject local files (2085ms)
+      ✓ should allow local files when allowLocalFilesAccess (1988ms)
+    extra options
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should be able to configure maxLogEntrySize in dedicated-process (1979ms)
+      ✓ should be able to configure maxLogEntrySize in phantom-server (2476ms)
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should be able to route requests through https proxy with dedicated-process (3253ms)
+      ✓ should be able to route requests through https proxy with with phantom-server (2952ms)
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should be able to route requests through https proxy and handle errors with dedicated-process (2062ms)
+      ✓ should be able to route requests through https proxy and handle errors with phantom-server (3356ms)
+ghostbridge: chromium disconnected unexpectedly
+ghostbridge: chromium disconnected unexpectedly
+      ✓ should be able to route requests through https proxy with parallel call and dedicated-process (4541ms)
+      ✓ should be able to route requests through https proxy with parallel call and  phantom-server (3021ms)
+
+
+  36 passing (1m)
+

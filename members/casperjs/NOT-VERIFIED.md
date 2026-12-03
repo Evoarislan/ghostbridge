@@ -1,4 +1,20 @@
-# casperjs 1.1.4: NOT VERIFIED (Session 11, 2026-11-25; Round 1-4 updates, Session 14)
+# casperjs 1.1.4: NOT VERIFIED (Session 11, 2026-11-25; Rounds 1-4 and verdict round, Session 14)
+
+**Verdict round (Session 14), current state.** Two identical full 67-file runs on bridge `4171c4b` (`SHELL=/bin/bash`
+exported; evidence `evidence/s14-v2/`, `s14-v3/`): 67 files, 1242 executed, 1236 passed, 6 failed, 0 dubious, 0
+timeouts, both runs. 64 files are fully green, including navigation.js (8/8) and multiplepopups.js. Remaining:
+- `tests/suites/casper/onerror.js`, 1 assertion: JavaScriptCore wording ("Can't find variable: plop") against
+  Chromium's ("plop is not defined"). Documented engine difference (orchestrator carve-out).
+- `tests/suites/http_status.js`, 3 assertions (resource.status for 101, 102, 118): Chromium exposes no observable
+  status for these responses (`s14-r3-1xx-chromium-observation.txt`). Documented engine difference (carve-out).
+- `tests/suites/casper/wait.js`, 2 assertions, same in both runs, NOT carved out, so no receipt:
+  `waitFor() can not run a last test function after timeout`, and `shell script to trap TERM signal run and killed
+  in more than 1500ms and in less than or equal to 1800ms` (1820 ms and 1856 ms). The `child_process` module now
+  exists (`gb-child.js`) and every other waitForExec assertion passes; these two are timing margins (50 ms poll
+  steps, loaded machine). Not a missing module any more. Flaky when run alone (3 runs: two failures of the TERM
+  timing, one pass). No obvious small bridge fix found; the one fix attempt for this target was used.
+- 34-file CLI chunk: NOT RUN (`tests/clitests/runtests.py` is Python 2 member tooling, dies on Python 3.12).
+See `SESSION-14-RESULT.md`, "Verdict round". The older notes below are history.
 
 **Round 4 (Session 14) update.** Rows marked "(Round 4)" show runs on `f473de1` (`SESSION-14-RESULT.md`, Round 4
 section; evidence `evidence/s14-r4-*`). multiplepopups.js is fixed: the bridge now answers CasperJS's fs lookups
