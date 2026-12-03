@@ -1210,6 +1210,12 @@ async function handlePageOpLive(ctx, payload) {
   const page = entry.page;
   if (entry.initPaused && FRAME_SWITCH_OPS.indexOf(fn) >= 0) return pausedFrameSwitch(entry, fn);
   if (entry.initPaused) {
+    // window.name / document.title of the paused new document: PhantomJS reads them at any
+    // time. CasperJS's onLoadFinished reads page.windowName; delivered while the next
+    // navigation (http_status.js, 102) is paused for onInitialized, the throw aborted the
+    // handler and the run stalled into the timeout (Session 14 R3).
+    if (fn === 'windowName') return evalPaused(entry, '(function () { return window.name; })', []);
+    if (fn === 'title') return evalPaused(entry, '(function () { return document.title; })', []);
     if (PAUSED_OPS.indexOf(fn) < 0) throw new Error('not available inside page.onInitialized (the page is paused before its scripts run)');
     if (fn === 'evaluateJavaScript') return evalPaused(entry, '(function(){ var f = (0, eval)("(" + ' + JSON.stringify(a.src) + ' + ")"); return typeof f === "function" ? f() : f; })', []);
     if (fn === 'evaluateAsync') {
