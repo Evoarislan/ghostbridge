@@ -217,6 +217,7 @@
     };
     this.settings = new Proxy(settingsTarget, {
       set: function (t, k, v) { t[k] = v; self.__pushConfig(); return true; },
+      deleteProperty: function (t, k) { delete t[k]; self.__pushConfig(); return true; }, // delete settings.resourceTimeout
     });
     this.__settingsTarget = settingsTarget;
     this.clipRect = { top: 0, left: 0, width: 0, height: 0 };
@@ -225,9 +226,14 @@
     this.customHeaders = {}; // PhantomJS 2.1.1 default; CasperJS clones it in Casper.open
     __pages[this.__id] = this;
   }
+  // A PhantomJS page is a Qt object wrapper: Object.prototype.toString gives [object QtRuntimeObject]
+  // and objectName is 'WebPage'. CasperJS's utils.isWebPage() tests exactly these two (Session 14 R2).
+  Object.defineProperty(Webpage.prototype, Symbol.toStringTag, { value: 'QtRuntimeObject' });
+  Object.defineProperty(Webpage.prototype, 'objectName', { enumerable: true, value: 'WebPage', writable: true });
   // Events the host has to watch for (it only wires the ones a script assigned).
   var HOST_EVENTS = ['onResourceRequested', 'onResourceReceived', 'onResourceError',
-    'onNavigationRequested', 'onUrlChanged', 'onLoadStarted', 'onCallback', 'onInitialized'];
+    'onNavigationRequested', 'onUrlChanged', 'onLoadStarted', 'onCallback', 'onInitialized',
+    'onResourceTimeout'];
   HOST_EVENTS.forEach(function (name) {
     Object.defineProperty(Webpage.prototype, name, {
       enumerable: true,
@@ -260,6 +266,11 @@
     enumerable: true,
     get: function () { return pageOp(this, 'content'); },
     set: function (html) { this.setContent(String(html)); },
+  });
+  Object.defineProperty(Webpage.prototype, 'scrollPosition', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'scrollPosition'); },
+    set: function (v) { pageOp(this, 'setScrollPosition', { left: v && v.left, top: v && v.top }); },
   });
   Object.defineProperty(Webpage.prototype, 'url', {
     enumerable: true,
@@ -605,7 +616,7 @@
   // host event type -> page handler name; `arg` is the argument list.
   var HOST_EVENT_BY_TYPE = {
     resourceRequested: 'onResourceRequested', resourceReceived: 'onResourceReceived',
-    resourceError: 'onResourceError', navigationRequested: 'onNavigationRequested',
+    resourceError: 'onResourceError', resourceTimeout: 'onResourceTimeout', navigationRequested: 'onNavigationRequested',
     urlChanged: 'onUrlChanged', loadStarted: 'onLoadStarted', callback: 'onCallback',
     initialized: 'onInitialized',
   };

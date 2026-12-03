@@ -184,6 +184,7 @@ async function ensureIntercept(ctx, pageId, entry) {
     // held: it is reported as before and the networkRequest calls are flagged as too late.
     const rh = (getCfg(ctx, pageId).handlers || {}).onResourceRequested;
     let held = null;
+    if (entry.announceNav && !isBrowserIconFetch(req)) entry.announceNav(req); // nav events precede the request report
     if (rh && !isBrowserIconFetch(req)) {
       const shown = (req.isNavigationRequest() && entry.urlAliases && entry.urlAliases[url]) || url;
       const data = {
@@ -617,19 +618,32 @@ async function createTarget(ctx, pageId) {
   };
   tpage._client().on('Page.frameStoppedLoading', (e) => subLoadDone(e.frameId));
   tpage.on('framedetached', (f) => subLoadDone(frameIdOf(f), 'success'));
-  tpage.on('request', (req) => {
-    if (isBrowserIconFetch(req)) return;
+  // PhantomJS raises onNavigationRequested (and onLoadStarted) for a navigation the page started
+  // itself before the request goes out, and CasperJS only forwards page.resource.requested when
+  // the request URL equals the requestUrl its onNavigationRequested set (Session 14 R2,
+  // pagerequest.js). The request listener in ensureIntercept calls this before it reports the
+  // request; each request is announced once.
+  const announced = new WeakSet();
+  const resourceTimers = new Map(); // request -> resourceTimeout timer
+  // Main-frame requests whose onResourceReceived(end) has not been raised yet. PhantomJS raises it
+  // before onLoadFinished, and CasperJS's next step reads the response it set (casper
+  // navigation.js 'response is consistent with the internal page', intermittent without this),
+  // so loadFinished waits for it (at most 500 ms).
+  entry.mainPending = new Set();
+  const mainEnded = (req) => {
+    entry.mainPending.delete(req);
+    if (!entry.mainPending.size && entry.mainWaiters) { const w = entry.mainWaiters; entry.mainWaiters = null; w.forEach((f) => f()); }
+  };
+  entry.whenMainEnded = () => new Promise((resolve) => {
+    if (!entry.mainPending.size) return resolve();
+    const t = setTimeout(resolve, 500);
+    (entry.mainWaiters = entry.mainWaiters || []).push(() => { clearTimeout(t); resolve(); });
+  });
+  const clearResourceTimer = (req) => { const t = resourceTimers.get(req); if (t) { clearTimeout(t); resourceTimers.delete(req); } };
+  entry.announceNav = (req) => {
+    if (announced.has(req)) return;
+    announced.add(req);
     const h = live();
-    const time = new Date().toISOString();
-    if (h.onResourceRequested && !entry.intercepting) {
-      emit('resourceRequested', { request: {
-        id: ctx.nextResId = (ctx.nextResId || 0) + 1, method: req.method(), url: req.url(),
-        headers: headerList(req.headers()), time,
-      } });
-    }
-    // A main-frame navigation is under way until its document commits (or the request ends
-    // without one): Chromium holds DevTools commands meanwhile (gb-host.js serverKick).
-    if (mainNav(req)) { entry.navCommitPending = true; entry.lastNavUrl = req.url(); }
     if (mainNav(req) && !entry.navigating) {
       // A main-frame navigation the page started itself (link, form submit,
       // location change): no op is waiting on it, so its 'load' raises loadFinished.
@@ -645,6 +659,37 @@ async function createTarget(ctx, pageId) {
         if (h.onNavigationRequested) emit('navigationRequested', [req.url(), 'Other', true, false]);
       }
     }
+  };
+  tpage.on('request', (req) => {
+    if (isBrowserIconFetch(req)) return;
+    const h = live();
+    const time = new Date().toISOString();
+    if (!entry.intercepting) entry.announceNav(req);
+    // settings.resourceTimeout: a request still running after that many ms raises
+    // onResourceTimeout (errorCode 408) and is cancelled, as PhantomJS does. Only a main-frame
+    // navigation can be cancelled here (Page.stopLoading); other requests are reported only.
+    const rt = +((getCfg(ctx, pageId).settings || {}).resourceTimeout);
+    if (rt > 0 && h.onResourceTimeout) {
+      const id = ctx.nextResId = (ctx.nextResId || 0) + 1;
+      const t = setTimeout(() => {
+        resourceTimers.delete(req);
+        if (tpage.isClosed()) return;
+        emit('resourceTimeout', [{ id, url: req.url(), errorCode: 408, errorString: 'Network timeout on resource.', time: new Date().toISOString() }]);
+        if (mainNav(req)) tpage._client().send('Page.stopLoading').catch(() => {});
+      }, rt);
+      resourceTimers.set(req, t);
+    }
+    if (h.onResourceRequested && !entry.intercepting) {
+      emit('resourceRequested', { request: {
+        id: ctx.nextResId = (ctx.nextResId || 0) + 1, method: req.method(), url: req.url(),
+        headers: headerList(req.headers()), time,
+      } });
+    }
+    // A main-frame navigation is under way until its document commits (or the request ends
+    // without one): Chromium holds DevTools commands meanwhile (gb-host.js serverKick).
+    if (mainNav(req)) { entry.navCommitPending = true; entry.lastNavUrl = req.url(); }
+    if (mainNav(req)) { req.redirectChain().forEach(mainEnded); entry.mainPending.add(req); }
+    entry.announceNav(req);
   });
   tpage.on('response', (res) => {
     if (isBrowserIconFetch(res.request())) return;
@@ -652,11 +697,14 @@ async function createTarget(ctx, pageId) {
     emit('resourceReceived', [responseInfo(res, 'start')]);
   });
   tpage.on('requestfinished', (req) => {
+    clearResourceTimer(req);
     if (mainNav(req)) entry.navCommitPending = false;
     if (isBrowserIconFetch(req)) return;
-    if (!live().onResourceReceived) return;
-    const res = req.response();
-    if (res) emit('resourceReceived', [responseInfo(res, 'end')]);
+    if (live().onResourceReceived) {
+      const res = req.response();
+      if (res) emit('resourceReceived', [responseInfo(res, 'end')]);
+    }
+    mainEnded(req);
   });
   // A main-frame document Chromium refuses to show (empty-body 4xx/5xx: ERR_HTTP_RESPONSE_CODE_FAILURE,
   // 204/205/304: ERR_ABORTED) still had a status line. PhantomJS reports it with a normal
@@ -669,6 +717,8 @@ async function createTarget(ctx, pageId) {
     extraStatus.set(e.requestId, { status: e.statusCode, headers: e.headers || {} });
   });
   tpage.on('requestfailed', (req) => {
+    clearResourceTimer(req);
+    mainEnded(req);
     if (mainNav(req)) entry.navCommitPending = false;
     if (isSubframeNav(req)) subLoadDone(frameIdOf(req.frame()), 'fail');
     if (mainNav(req) && live().onResourceReceived && !isBrowserIconFetch(req)) {
@@ -705,7 +755,7 @@ async function createTarget(ctx, pageId) {
   tpage.on('load', () => {
     if (!entry.pageNav || entry.hostNav || entry.navigating) return;
     entry.pageNav = false;
-    emit('loadFinished', 'success');
+    entry.whenMainEnded().then(() => emit('loadFinished', 'success'));
   });
   tpage.on('framenavigated', (frame) => {
     if (frame === tpage.mainFrame()) entry.navCommitPending = false;
@@ -958,6 +1008,10 @@ async function handlePageOp(ctx, payload) {
     getCfg(ctx, pageId).proxy = a.url;
     return null;
   }
+  if ((fn === 'scrollPosition' || fn === 'setScrollPosition') && !ctx.targetPages[pageId]) {
+    // Nothing to scroll before the page first opens (a scrollPosition assignment must not create it).
+    return fn === 'scrollPosition' ? { left: 0, top: 0 } : null;
+  }
   const entry = await ensureTarget(ctx, pageId);
   const page = entry.page;
   if (entry.initPaused && FRAME_SWITCH_OPS.indexOf(fn) >= 0) return pausedFrameSwitch(entry, fn);
@@ -976,6 +1030,13 @@ async function handlePageOp(ctx, payload) {
   switch (fn) {
     case 'content':
       return frameOf(entry).content();
+    case 'scrollPosition':
+      return page.evaluate(() => ({ left: Math.round(window.scrollX), top: Math.round(window.scrollY) }));
+    case 'setScrollPosition':
+      // PhantomJS scrolls the main frame; sendEvent coordinates are viewport-relative afterwards
+      // (CasperJS mouse.click scrolls the target into view this way, Session 14 R2 click.js).
+      await page.evaluate((l, t) => window.scrollTo({ left: l, top: t, behavior: 'instant' }), +a.left || 0, +a.top || 0);
+      return null;
     case 'url': {
       // page.url: the main frame's current URL. Chromium's own error page
       // (chrome-error://) reports the URL that was requested, as the PhantomJS page did.

@@ -441,6 +441,7 @@ async function handleChannel(req, res, ctx) {
           await entry.page.goto(url, { waitUntil: 'load', timeout: 30000 });
         } catch { status = 'fail'; } finally { entry.hostNav = false; }
         entry.nextHttp = null;
+        if (entry.whenMainEnded) await entry.whenMainEnded(); // onResourceReceived(end) precedes onLoadFinished
         await dispatch(ctx, pageId, 'loadFinished', status);
         await dispatch(ctx, pageId, 'openCallback', status);
       } catch { /* page creation failed */ } finally {
@@ -596,7 +597,7 @@ function handleStdin(res, ctx, fn) {
 // Known limit: a call that the old document had already run before it went away runs again.
 const NAV_RETRY_PAGE_OPS = {
   content: 1, plainText: 1, evaluateJavaScript: 1, evaluateAsync: 1, injectJs: 1,
-  childFramesCount: 1, childFramesName: 1, frameName: 1,
+  childFramesCount: 1, childFramesName: 1, frameName: 1, scrollPosition: 1, setScrollPosition: 1,
 };
 const NAV_GONE = /Execution context was destroyed|Cannot find context with specified id|detached Frame|frame got detached/i;
 const NAV_MAX_RETRIES = 3;
