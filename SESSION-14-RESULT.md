@@ -406,3 +406,122 @@ on `c854c43` (Round 2 had one run each). Rates are in `s14-r3-flake-rates.txt`.
 4. **onerror.js**: V8 error text, a documented engine difference (orchestrator decision, out of scope).
 5. **navigation.js** stability, not re-run.
 6. **CLI chunk** (34 files) NOT RUN (Python 2 member tooling).
+
+## Round 4 (casperjs: multiplepopups.js and wait.js, final fix round)
+
+- Member 8, casperjs 1.1.4: **still NOT VERIFIED, no receipt this round** (as briefed). rcpt-0005 stays held.
+- Code commit, local, not pushed: `f473de1`. `SESSION-*-PROMPT` files untracked. Member code not modified.
+- Relaunch: the attempt-1 leftover in `gb-host.js` was one uncommitted line that appended every fs call to a
+  file named by `GB_FSLOG`. It was a diagnostic, not a fix, so it was discarded (I used a similar temporary line
+  for the call counts below and removed it before committing).
+- Package: 295 files, md5 identical to the Round 3 after-list (`s14-r3-package-md5-after.txt`) mid-round and at
+  the end (`s14-r4-package-md5-after.txt`). Examples md5 unchanged (gate check 10).
+- Evidence: `members/casperjs/evidence/s14-r4-*`. Repeated-run results: `s14-r4-flake-rates.txt`.
+
+### Item 1: multiplepopups.js (fixed, `f473de1`)
+
+Profile (`s14-r4-latency-profile.txt`). A sync fs call costs about 5 ms (`fs.isFile` 5.26 ms per call on
+`1ee5faf`). The host is not where that time goes: a Node client gets the same handler shape answered in 0.21 ms.
+From the runtime page, a sync XHR the host answers at once (a 404 or the favicon 204) still costs 4.3-4.6 ms. The
+floor is Chromium's synchronous XHR path: the renderer blocks while the request goes through the network service
+and back. Chromium flags did not remove it. `--single-process` brought it to about 4 ms, but it changes the
+process model for every member and its run did not exit. So the fix cuts the number of sync calls, not the cost
+of each one.
+
+Change:
+- `fs.absolute` and `fs.workingDirectory` are computed in the runtime, with no round trip. The host's answer is
+  `path.resolve(base, String(p))`. `base` changes only through `changeWorkingDirectory`, which the runtime itself
+  sends, and after which it re-reads the directory. This replaces Round 3's memo.
+- `fs.isFile`, `fs.exists` and `fs.isDirectory` are answered from directory listings. One host call
+  (`dirKinds`, `gb-fs.js`) lists the directory (or its nearest existing ancestor, when it is missing) and every
+  directory above it. Each entry gets the kind `statSync` would report; symlinks are followed.
+- Calls for one `multiplepopups.js` run: 1622 fs calls on `1ee5faf` (994 isFile, 150 exists, 379 absolute,
+  88 workingDirectory, ...) against 32 `dirKinds` plus 5 reads now. `fs.isFile` in a loop drops to 0.09 ms per call.
+
+Why a cached answer cannot be stale (the full argument is in the profile file). A listing is used only while all
+of these hold:
+- the current task has not ended (the listing is cleared at the next microtask checkpoint, the end of the
+  handler turn);
+- it is less than 50 ms old;
+- no sync call has been made since that could change files or run other code. Every fs op except the read-only
+  ones, and every non-fs op (page, evaluate, open, server, stream ...), drops it.
+
+Inside one synchronous turn, nothing in the runtime can change the filesystem except the script's own calls, and
+those drop the cache. Only another OS process can, and a direct `stat` made a few ms earlier would face the same
+race. The 50 ms limit covers a script that busy-waits for a file an outside process creates. Directories that
+cannot be listed (permission, not searchable, more than 1000 entries) are not cached.
+
+Gate check **10j** (`test/stat-cache-check.js`) compares the answers with `path.resolve`/`statSync` for files,
+directories, symlinks (to a file, to a directory, broken), paths below a file or below a missing directory, `/`,
+and the names `__proto__` and `constructor`. It also checks that the script's own write, remove, makeTree,
+removeTree, open and changeWorkingDirectory are seen within the same turn, and that a file created by another
+process during a busy-wait is seen. With an unbounded TTL the check fails ("busy-wait sees external file: got
+false"), so it does detect a stale cache.
+
+Result on `f473de1`: "A popup has been added [close]" passed in all 20 runs. Consecutive sets of 5:
+**4/5, 5/5, 4/5, 5/5** runs 20/20, which meets the target (at least 4 of 5) in every set. The two misses were not
+assertion failures. In each, the runner's 60 s limit killed the run, which was inside a stall of about 30 s that
+also occurs on `1ee5faf` (below). With a 150 s limit: 5/5 (`s14-r4-multiplepopups-run1..5.txt`). Round 3 had 1/7
+on `cea3608`. popup.js: 12/13 runs 30/30, and the miss was also a 60 s kill, not an assertion. In the same
+conditions, `1ee5faf` was 3/4 today and failed its Round 3 race assert once
+(`s14-r4-popup-baseline-1ee5faf-fail.txt`). headers.js: 4/4 runs 5/5.
+
+Open: some passing popup.js and multiplepopups.js runs take about 34 s instead of 2-8 s. The same happens on
+`1ee5faf` (36.4 s, 36.6 s) and in Round 3 (33.8 s). It predates this round and was not investigated. A runner with
+a 60 s per-file limit will sometimes kill these files; the full-run harness uses 180 s.
+
+### Item 2: wait.js
+
+**(a) waitForExec() (not a bridge fault, left; new open question).** The member line is `casper.js:2504/2512`:
+`command = (system.env.SHELL || system.env.ComSpec); command.split(' ')`. The variable is SHELL, not PATH (PATH is
+defined in every run). Trace (`s14-r4-env-trace.txt`):
+- `bin/casperjs` calls `os.execvp` with the inherited environment.
+- `bin/phantomjs` spawns `gb-host.js` with the inherited environment.
+- `init.env = process.env` becomes `system.env`.
+
+The bridge neither filters nor adds variables. The plain probe sees 62 variables and the launcher 63 (CasperJS's
+launcher adds one). Both have SHELL undefined because this harness does not export SHELL (`env | grep -c ^SHELL=`
+gives 0). Exporting `SHELL=/bin/bash` makes `system.env.SHELL` `/bin/bash` under the launcher, and the TypeError
+goes away. The step then fails one line later with **"Can't find module child_process"** (4/4 runs). The runtime
+does not implement PhantomJS's `child_process` module (`gb-runtime.js` require throws for `child_process` and
+`stream`). That is a missing module, beyond this brief ("fix the environment"), and building it is a design
+decision. Logged as an open question; nothing changed.
+
+**(b) Timing assertion (fixed by item 1).** The flipping asserts depend on how long CasperJS's `onLoadFinished`
+takes:
+- `waitForSelectorTextChange` reads the initial text after load. `waitFor.html` changes it at 500 ms.
+- "last test function after timeout" has a 30 ms window (1.5 x `retryTimeout`).
+
+Both lose when the load handler's sync calls hold the runtime. Measured on `1ee5faf` today: 5 runs, 15/17, 15/17,
+14/17, 14/17, 15/17. The text-change assert failed in 4 runs and the last-test-function assert in 3 (about 20 s per
+run). On `f473de1`: **16/17 in 10 of 10 runs** with no timing assert failing (about 8.5 s per run). The one
+remaining failure in each run is waitForExec().
+
+### Item 3: navigation.js (spot-check, `f473de1`)
+
+3 runs: **7/8, 7/8, 8/8** (`s14-r4-navigation-run1..3.txt`). The failing assert is the same one as in Round 2:
+"response is consistent with the internal page" (subject `http://localhost:8092/`, expected `.../form`). Each run
+takes about 61.5 s. Under a 60 s runner limit, three runs on `f473de1` and two on `1ee5faf` were killed at "Catch
+resourceTimeout on No response" (host message `chromium disconnected unexpectedly`, which is how the host reports
+SIGTERM). Those were not crashes. Not investigated further this round: unstable, about 2 failures in 3 runs.
+
+### Gate and regressions (final code `f473de1`)
+
+- **Gate** `./.kiro/hooks/scripts/run-tests.sh`: ALL TESTS PASS, **59** `PASS:` lines (58 + 10j), 0 FAIL, including
+  "examples md5 unchanged" (`s14-r4-gate-final.txt`).
+- **phantom suite check** (`--per-file`): **63 / 0 / 12** (`s14-r4-regression-phantom-suite-check.txt`).
+- **html-pdf diagnostic:** **44 pass / 2 fail**, the two known items (`s14-r4-regression-html-pdf-diagnostic.txt`).
+- **phantom-html-to-pdf verdict-style run with the eager-open preload:** **36 passing, exit 0**
+  (`s14-r4-regression-phantom-html-to-pdf-verdict-style.txt`).
+- **casper files:** frames.js 37/37, http_status.js **154/157** (the three 1xx asserts), popup.js 30/30,
+  headers.js 5/5 (`s14-r4-reg-*.txt`). multiplepopups.js, wait.js and navigation.js are as above.
+
+### Remaining blockers for the verdict round
+
+1. **wait.js** `waitForExec()`: needs SHELL in the environment (a harness fact) and a `child_process` module that
+   the bridge does not have (open design question). 16/17 is stable.
+2. **navigation.js**: "response is consistent with the internal page" fails in about 2 of 3 runs. Not root-caused.
+3. **http_status.js 1xx** (3 asserts) and **onerror.js** (V8 text): documented engine differences.
+4. **~30 s stall** in some popup/multiplepopups runs (pre-existing). Harmless at the full-run harness's 180 s
+   limit, but it makes run times uneven.
+5. **CLI chunk** (34 files) NOT RUN (Python 2 member tooling).

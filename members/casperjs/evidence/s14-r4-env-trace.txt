@@ -1,0 +1,23 @@
+# Session 14 R4 item 2(a): system.env under the casperjs launcher vs a plain probe
+# Probe scripts (scratch, removed): envcmp.js prints system.env.SHELL/PATH/key count; envcasper.js the same, then
+# require('casper').create().exit(0), run through ./bin/casperjs (cj.sh: PATH=pathnone:/usr/bin:/bin, PHANTOMJS_EXECUTABLE=bridge).
+
+The failing member line is casper.js:2504/2512 (from wait.js:217 casper.waitForExec(null, ...)):
+    command = (system.env.SHELL || system.env.ComSpec); ... command = command.split(' ');
+so the variable read is SHELL (not PATH). PATH is defined in every run below.
+
+harness environment:      `env | grep -c ^SHELL=` -> 0 (62 variables; this agent's bash sets SHELL as an unexported shell variable)
+plain probe:              PROBE  SHELL=undefined PATH=/home/hatch/gbtmp/s11/pathnone:/usr/bin:/bin n=62
+casperjs launcher:        CASPER SHELL=undefined PATH=/home/hatch/gbtmp/s11/pathnone:/usr/bin:/bin n=63   (launcher adds one)
+launcher, SHELL=/bin/bash CASPER SHELL=/bin/bash PATH=... n=64
+env -i PATH HOME SHELL=/bin/sh, launcher: CASPER SHELL=/bin/sh n=8
+
+Path of the environment: bin/casperjs (python) os.execvp(engine, ...) with os.environ inherited -> bin/phantomjs
+spawn(process.execPath, [gb-host.js ...], stdio inherit) with the inherited env -> gb-host.js init.env = process.env ->
+__GB_INIT.env -> system.env. The bridge copies the real process environment unchanged in both paths; it does not
+filter or add variables. Nothing to fix in the bridge.
+
+With SHELL exported (repe.sh, 4 runs on f473de1, s14-r4-wait-shell-exported-1.txt): the TypeError is gone and the
+step fails one line later at require("child_process") (casper.js:2520): "Can't find module child_process". The bridge
+runtime does not implement PhantomJS's child_process module (gb-runtime.js require: 'child_process' and 'stream'
+throw "not implemented"). That is a missing module, not an environment fault; logged as an open question.

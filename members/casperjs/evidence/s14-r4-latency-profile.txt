@@ -1,0 +1,46 @@
+# Session 14 R4 item 1: where the ~5 ms per sync call goes (VM: 4 vCPU, idle apart from the run)
+# Scripts were scratch files in ~/gbtmp/s14 (lat.js, lat2.js, hostlat.js), removed afterwards; bodies summarized here.
+
+1. Per-call cost seen by a PhantomJS script (bin/phantomjs lat.js; 200 calls each, Date.now() around the loop)
+   HEAD 1ee5faf:            fs.isFile('/etc/passwd') 5.26 ms/call   fs.workingDirectory 7.28   fs.isFile(missing) 5.13
+   f473de1 (this round):    fs.isFile('/etc/passwd') 0.09 ms/call   fs.workingDirectory 0.00   fs.isFile(missing) 0.04
+                            (one listing round trip, then answers from the listing within the turn)
+
+2. Host side alone (hostlat.js: a Node http server with the same body/sendJson shape as gb-host.js handleChannel,
+   driven by a keep-alive Node client, 500 POSTs): 0.21 ms per round trip.
+
+3. Runtime side, sync XMLHttpRequest from the runtime page to the bridge's own loopback server (lat2.js, 100 calls each,
+   performance.now()):
+     POST channel, Content-Type application/json   6.02 ms   (the real postSync shape)
+     POST channel, Content-Type text/plain         4.83 ms
+     POST channel, no Content-Type header          4.00 ms
+     GET  <token>/nope (host answers 404 at once)  4.63 ms
+     GET  /favicon.ico (host answers 204 at once)  4.29 ms
+   A request the host answers without doing any work still costs ~4.3 ms. The floor is Chromium's synchronous XHR
+   path (renderer -> network service -> loopback -> back, with the renderer main thread blocked), not host handling.
+
+4. Chromium flags tried (GB_XFLAGS, a scratch hook in gb-chromium.js, reverted; fs.isFile ms/call, 3 loops):
+     none 7.52/6.53/5.45; --enable-features=NetworkServiceInProcess 6.79/4.79/5.06;
+     --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows 6.26/4.34/6.42;
+     --single-process 4.08/3.54/4.04 (not usable: changes the process model for every member; the run printed its numbers but did not exit within the 120 s tool limit).
+   No flag removes the floor. Conclusion: cut the NUMBER of sync calls, not their unit cost.
+
+5. Call counts, casper multiplepopups.js, whole run (temporary GB_FSLOG line in handleChannel, not committed):
+     HEAD 1ee5faf + memo: 1622 fs calls: 994 isFile, 150 exists, 379 absolute (cache misses), 88 workingDirectory, 6 isDirectory, 5 read
+     after the runtime-local absolute/workingDirectory and per-directory listings: 286 dirKinds + 5 read
+     after listing the ancestors in the same reply (final, f473de1): 32 dirKinds + 5 read  (also wait.js: 20 s -> 8.5 s per run)
+
+6. Correctness argument for the listing cache (f473de1, gb-runtime.js "stat cache", gb-fs.js dirKinds):
+   - fs.absolute and fs.workingDirectory are not cached host answers: the runtime computes them. The host's answer is
+     path.resolve(base, String(p)); base changes only via changeWorkingDirectory, which the runtime itself sends and after
+     which it re-reads workingDirectory. Identical results are checked by gate 10j (relative, '..', '/..', '', null).
+   - isFile/exists/isDirectory: the answer comes from a directory listing (readdir + stat for symlinks, so the same kinds
+     statSync reports). A listing is used only while ALL of these hold: same task (cleared at the next microtask
+     checkpoint, i.e. when the current handler turn ends), younger than 50 ms, and no sync call since that could change
+     files or run host work (every non-read fs op and every non-fs op - page, evaluate, open, server, stream... - drops it).
+     So member code never gets an answer older than its own current synchronous turn, and inside that turn at most 50 ms.
+     Inside a synchronous turn nothing in this runtime can change the filesystem except the script's own calls (which
+     drop the cache); only another OS process can, and such a race is equally open with a direct stat a few ms earlier.
+     A script that busy-waits for an outside file sees it within 50 ms (gate 10j checks this; with an unbounded TTL
+     the check fails: "busy-wait sees external file: got false").
+   - Directories that cannot be listed (EACCES, not searchable, > 1000 entries) are not cached: direct calls as before.

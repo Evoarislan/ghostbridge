@@ -269,8 +269,14 @@ html-pdf, karma-phantomjs-launcher); the rest are structural.
   it spawns. If CasperJS fails, spooky stays dead with that reason.
 
 ## 8. casperjs (the finale)
-- STATUS: NOT VERIFIED (Session 11, 2026-11-25; Rounds 1-3 of the finale, Session 14, no receipt; see
-  SESSION-14-RESULT.md). Round 3 (local `cea3608`): the wait.js and http_status.js timeouts are fixed (16/17 and
+- STATUS: NOT VERIFIED (Session 11, 2026-11-25; Rounds 1-4 of the finale, Session 14, no receipt; see
+  SESSION-14-RESULT.md). Round 4 (local `f473de1`): multiplepopups.js fixed. CasperJS's fs lookups now take
+  37 sync calls per run instead of 1622 (`fs.absolute` is computed in the runtime; isFile/exists/isDirectory use
+  per-turn directory listings, gate check 10j). No assertion failed in 20 runs; 18 of them completed under a 60 s
+  limit. wait.js is a stable 16/17 (10/10 runs). waitForExec() is not a bridge environment fault: the harness does
+  not export SHELL, and with SHELL set the step needs a `child_process` module the bridge lacks (open question).
+  navigation.js 7/8, 7/8, 8/8. Gate 59 PASS. Regressions: phantom 63/0/12, html-pdf 44/2,
+  phantom-html-to-pdf 36/36, frames 37/37, http_status 154/157, popup 30/30. Round 3 (local `cea3608`): the wait.js and http_status.js timeouts are fixed (16/17 and
   15/17; 154/157, with the 3 1xx asserts left because Chromium exposes no 1xx status). agent.js passes with the
   PhantomJS 2.1.1 default UA (orchestrator decision). Intermittent popup.js and viewport.js failures, present
   since before Round 3, are fixed. multiplepopups.js still fails in most runs (timing race from the sync-call cost,

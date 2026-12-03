@@ -1,0 +1,51 @@
+# Session 14 R4: repeated-run results for the timing-sensitive casper files
+# Runner (as in Round 3): cd ~/gbtmp/s11/cj/pkg/package; PATH=~/gbtmp/s11/pathnone:/usr/bin:/bin
+#   PHANTOMJS_EXECUTABLE=<bridge>/bin/phantomjs timeout -k 5 $T ./bin/casperjs selftest tests/suites/casper/<file>
+#   one file per process, runs strictly one after another, nothing else using Chromium.
+# Bridges: 1ee5faf = Round 3 HEAD (git worktree in ~/gbtmp/s14/base, removed afterwards); f473de1 = this round.
+# "no summary" = killed by the runner's timeout before CasperJS printed its summary.
+# Runs on intermediate working trees during development are listed last and are not results.
+
+multiplepopups.js (20 asserts; R3 failure "A popup has been added [close]": expected 1, got 2)
+  Round 3           c854c43..cea3608 combined 9/34 (s14-r3-flake-rates.txt); final cea3608 1/7
+  f473de1, T=60     set C: 9/10 runs 20/20, run 2 no summary (killed at 60 s after the second "popup.created")
+                    set F: 4/5 runs 20/20, run 2 no summary (same place)
+  f473de1, T=150    set G: 5/5 runs 20/20 (s14-r4-multiplepopups-run1..5.txt)
+  Consecutive sets of 5 on f473de1: C1-5 4/5, C6-10 5/5, F 4/5, G 5/5. No assertion failed in any f473de1 run
+  (20 runs); the [close] assertion passed in all 20. Runs take 2.0-7.6 s or about 33-37 s; see "30 s stall".
+
+popup.js (30 asserts)
+  f473de1, T=60     set C: 5/6 runs 30/30, run 4 no summary (killed at 60 s after "Popup is removed when closed")
+                    set F: 3/3
+  f473de1, T=150    set G: 4/4 (all about 34 s)
+  -> 12/13 runs 30/30; the one miss is a timeout kill, no assertion failed.
+  1ee5faf today, T=150: 3/4 runs 30/30 (6.3 s, 36.4 s, 36.6 s); run 3 failed "resource.requested event works
+                    on popup" (the Round 3 race; s14-r4-popup-baseline-1ee5faf-fail.txt)
+
+headers.js (5 asserts)
+  f473de1           4/4 runs 5/5 (set C 3, set F 1)
+
+wait.js (17 asserts; the waitForExec() step fails in every run, see s14-r4-env-trace.txt)
+  1ee5faf today     5 runs: 15/17, 15/17, 14/17, 14/17, 15/17 (about 20 s per run)
+                    timing assertions failed: waitForSelectorTextChange in 4/5 runs, "waitFor() can not run a last
+                    test function after timeout" in 3/5 runs (s14-r4-wait-baseline-1ee5faf-1.txt)
+  f473de1           set C 6 runs + set E (SHELL exported) 4 runs: 16/17 in 10/10 runs, no timing assertion failed
+                    (about 8.5 s per run). The only failure is waitForExec(): the TypeError (set C) or
+                    "Can't find module child_process" (set E, s14-r4-wait-shell-exported-1.txt).
+  Round 3 recorded 16/17 x3 and 15/17 x1 on 08ff759/cea3608.
+
+navigation.js (8 asserts), item 3 spot-check, f473de1, T=200
+  run 1 7/8, run 2 7/8, run 3 8/8 (s14-r4-navigation-run1..3.txt). Failing in runs 1-2: "response is consistent
+  with the internal page" (subject http://localhost:8092/, expected http://localhost:8092/form), the same assertion
+  as Round 2's 7/8. Every run takes about 61.5 s, so a 60 s runner limit kills it: three T=60 runs on f473de1 and
+  two on 1ee5faf ended without a summary at "Catch resourceTimeout on No response". Not a crash.
+
+30 s stall
+  Some passing runs of popup.js and multiplepopups.js take about 34 s instead of 2-8 s. Round 3 has the same
+  shape (s14-r3-reg-multiplepopups.txt 33.8 s), and 1ee5faf today has it too (popup.js 36.4 s and 36.6 s above).
+  It predates this round and was not investigated. It matters for runner limits: with T=60, 3 of 24 f473de1 runs
+  of these two files were killed before their summary.
+
+Development trees (not results): per-directory listing without the ancestor batch: multiplepopups.js 5/6, then
+11/12 (that failure was "popup.loaded is triggered when popup content is actually loaded", subject "localhost"),
+popup.js 6/6, headers.js 3/3, wait.js 5 runs with "last test function" failing in 2.

@@ -1,0 +1,42 @@
+[37;46;1mTest file: tests/suites/casper/frames.js                                        [0m
+[33m# handling frames[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m Page title is: "CasperJS frame 1"
+[32;1mPASS[0m Find an element matching: #f1
+[32;1mPASS[0m Fail to find element matching selector: #f2
+[32;1mPASS[0m __utils__ object is available in child frame
+[32;1mPASS[0m Subject matches the provided pattern
+[32;1mPASS[0m Subject matches the provided pattern
+[32;1mPASS[0m Page title is: "CasperJS frame 2"
+[32;1mPASS[0m Find an element matching: #f2
+[32;1mPASS[0m Fail to find element matching selector: #f1
+[32;1mPASS[0m __utils__ object is available in other child frame
+[32;1mPASS[0m Page title is: "CasperJS frame 3"
+[32;1mPASS[0m Page title is: "CasperJS frame 1"
+[32;1mPASS[0m Find an element matching: #f1
+[32;1mPASS[0m Fail to find element matching selector: #f2
+[32;1mPASS[0m Page title is: "CasperJS frame 3"
+[32;1mPASS[0m read tag a position
+[32;1mPASS[0m read tag a position hovered
+[32;1mPASS[0m go on self frame
+[32;1mPASS[0m go on parent frame
+[32;1mPASS[0m go on top frame
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Page title is: "CasperJS frame 1"
+[32;1mPASS[0m Page title is: "CasperJS frame 1"
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Page title is: "CasperJS test frames"
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Page title is: "CasperJS frame 2"
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Page title is: "CasperJS test frames"
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Page title is: "CasperJS frame 4"
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Page title is: "CasperJS frame 1"
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m Subject equals the expected value
+[32;1mPASS[0m go on top frame
+[32;1mPASS[0m Page title is: "CasperJS test index"
+[32;1mPASS[0m handling frames [32;1m(37 tests)[0m
+[37;42;1mPASS 37 tests executed in 7.933s, 37 passed, 0 failed, 0 dubious, 0 skipped.    [0m

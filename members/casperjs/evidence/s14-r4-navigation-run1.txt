@@ -1,0 +1,30 @@
+[37;46;1mTest file: tests/suites/casper/navigation.js                                    [0m
+[33m# Link Navigation updates response[0m
+[32;1mPASS[0m URL matches anchor href
+[32;1mPASS[0m response is consistent with the internal page
+[32;1mPASS[0m Link Navigation updates response [32;1m(2 tests)[0m
+[33m# Form Submittal updates the response[0m
+[32;1mPASS[0m URL matches form action
+[37;41;1mFAIL[0m response is consistent with the internal page
+[33m#    type: assertEquals[0m
+[33m#    file: tests/suites/casper/navigation.js[0m
+[33m#    subject: "http://localhost:8092/"[0m
+[33m#    expected: "http://localhost:8092/form"[0m
+[32;1mPASS[0m Form Submittal updates the response [32;1m(2 tests)[0m
+[33m# Catch resourceTimeout on partial response[0m
+[32;1mPASS[0m resource.timeout matched
+[32;1mPASS[0m unable to load page on time
+[32;1mPASS[0m Catch resourceTimeout on partial response [32;1m(2 tests)[0m
+[33m# Catch resourceTimeout on No response[0m
+[32;1mPASS[0m resource.timeout matched
+[32;1mPASS[0m unable to load page on time
+[32;1mPASS[0m Catch resourceTimeout on No response [32;1m(2 tests)[0m
+[33m# No longRunningScript functionality[0m
+[32;1mPASS[0m No longRunningScript functionality
+[37;41;1mFAIL 8 tests executed in 61.598s, 7 passed, 1 failed, 0 dubious, 0 skipped.     [0m
+[36m
+Details for the 1 failed test:
+[0m
+In tests/suites/casper/navigation.js
+[36m  Form Submittal updates the response[0m
+[33m    assertEquals: response is consistent with the internal page[0m

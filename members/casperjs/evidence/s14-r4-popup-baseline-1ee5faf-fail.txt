@@ -1,0 +1,21 @@
+[37;46;1mTest file: tests/suites/casper/popup.js                                         [0m
+[33m# popup tests[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m "popup.created" event is fired
+[32;1mPASS[0m "popup.created" event callback get a popup page instance
+[32;1mPASS[0m "resource.received" event is fired
+[32;1mPASS[0m resource.received event works on popup
+[32;1mPASS[0m "resource.requested" event is fired
+[37;41;1mFAIL[0m resource.requested event works on popup
+[33m#    type: assertMatch[0m
+[33m#    file: tests/suites/casper/popup.js[0m
+[33m#    subject: "http://localhost:54321/tests/site/images/phantom.png"[0m
+[33m#    pattern: "/index\\.html/"[0m
+[32;1mPASS[0m popup tests [32;1m(30 tests)[0m
+[37;41;1mFAIL 6 tests executed in 2.3s, 5 passed, 1 failed, 0 dubious, 0 skipped.        [0m
+[36m
+Details for the 1 failed test:
+[0m
+In tests/suites/casper/popup.js
+[36m  popup tests[0m
+[33m    assertMatch: resource.requested event works on popup[0m

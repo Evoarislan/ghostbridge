@@ -1,0 +1,13 @@
+[37;46;1mTest file: tests/suites/casper/headers.js                                       [0m
+[33m# Casper.headers.get() using file protocol[0m
+[32;1mPASS[0m Empty http response on local page
+[32;1mPASS[0m [36mCasper.headers.get()[0m using file protocol [32;1m(1 test)[0m
+[33m# Casper.headers.get() using http protocol[0m
+[32;1mPASS[0m Checking existing header (case sensitive)
+[32;1mPASS[0m Checking existing header (case insensitive)
+[32;1mPASS[0m Checking unexisting header
+[32;1mPASS[0m [36mCasper.headers.get()[0m using http protocol [32;1m(3 tests)[0m
+[33m# Casper.headers.check() checks useraagent in popup[0m
+[32;1mPASS[0m user-agent updated in popup request
+[32;1mPASS[0m [36mCasper.headers.check()[0m checks useraagent in popup [32;1m(1 test)[0m
+[37;42;1mPASS 5 tests executed in 1.669s, 5 passed, 0 failed, 0 dubious, 0 skipped.      [0m

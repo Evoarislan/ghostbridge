@@ -1,0 +1,26 @@
+[37;46;1mTest file: tests/suites/casper/multiplepopups.js                                [0m
+[33m# multiple-popups tests[0m
+[32;1mPASS[0m Find an element matching: .openpopup
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m "popup.created" event is fired
+[32;1mPASS[0m "popup.created" event callback get a popup page instance
+[32;1mPASS[0m "popup.loaded" event is fired
+[32;1mPASS[0m "popup.loaded" is triggered when popup content is actually loaded
+[32;1mPASS[0m [36mCasper.waitForPopup()[0m waits for a popup being created [close]
+[32;1mPASS[0m A popup has been added [close]
+[32;1mPASS[0m A popup is a WebPage [close]
+[32;1mPASS[0m "popup.created" event is fired
+[32;1mPASS[0m "popup.created" event callback get a popup page instance
+[32;1mPASS[0m "popup.loaded" event is fired on second level of popup
+[32;1mPASS[0m "popup.loaded" is triggered when popup content is actually loaded
+[32;1mPASS[0m [36mCasper.waitForPopup()[0m waits for a popup being created [index]
+[32;1mPASS[0m A popup has been added [index]
+[32;1mPASS[0m A popup is a WebPage [index]
+[32;1mPASS[0m [36mCasper.withPopup()[0m found a popup with expected title
+[32;1mPASS[0m [36mCasper.withPopup()[0m switched to popup as current active one
+[32;1mPASS[0m [36mCasper.withPopup()[0m has client utils injected
+[33m⚠  Failed to inject Casper client-side utilities[0m
+[32;1mPASS[0m [36mCasper.withPopup()[0m has reverted to main page after using the popup
+[32;1mPASS[0m [36mCasper.withPopup()[0m has ropened a new page after closing main page
+[32;1mPASS[0m multiple-popups tests [32;1m(20 tests)[0m
+[37;42;1mPASS 20 tests executed in 7.255s, 20 passed, 0 failed, 0 dubious, 0 skipped.    [0m

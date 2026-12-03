@@ -1,0 +1,51 @@
+[37;46;1mTest file: tests/suites/casper/wait.js                                          [0m
+[33m# wait() tests[0m
+Test server url not found: /favicon.ico (file: /home/hatch/gbtmp/s11/cj/pkg/package//favicon.ico) warning
+[32;1mPASS[0m [36mCasper.wait()[0m can wait for a given amount of time
+[32;1mPASS[0m [36mwait()[0m tests [32;1m(1 test)[0m
+[33m# waitFor() tests[0m
+[32;1mPASS[0m [36mCasper.waitFor()[0m can wait for something to happen
+[32;1mPASS[0m [36mwaitFor()[0m processes onTimeout callback
+[32;1mPASS[0m [36mwaitFor()[0m can run test function when timeout is set to 1
+[32;1mPASS[0m [36mwaitFor()[0m can run a last test function after timeout
+[32;1mPASS[0m [36mwaitFor()[0m tests [32;1m(4 tests)[0m
+[33m# waitForResource() tests[0m
+[32;1mPASS[0m [36mCasper.waitForResource()[0m waits for a resource
+[32;1mPASS[0m [36mCasper.waitForResource()[0m waits for a resource using RegExp
+[32;1mPASS[0m [36mwaitForResource()[0m tests [32;1m(2 tests)[0m
+[33m# waitForSelector() tests[0m
+[32;1mPASS[0m [36mCasper.waitForSelector()[0m waits for a selector to exist
+[32;1mPASS[0m [36mwaitForSelector()[0m tests [32;1m(1 test)[0m
+[33m# waitForText() tests[0m
+[32;1mPASS[0m [36mCasper.waitForText()[0m can wait for text
+[32;1mPASS[0m [36mCasper.waitForText()[0m can wait for regexp
+[32;1mPASS[0m [36mCasper.waitForText()[0m can wait for decoded HTML text
+[32;1mPASS[0m [36mwaitForText()[0m tests [32;1m(3 tests)[0m
+[33m# waitForSelectorTextChange() tests[0m
+[32;1mPASS[0m [36mCasper.waitForSelectorTextChange()[0m can wait for text on a selector to change
+[32;1mPASS[0m [36mwaitForSelectorTextChange()[0m tests [32;1m(1 test)[0m
+[33m# waitUntilVisible() tests[0m
+[32;1mPASS[0m [36mCasper.waitUntilVisible()[0m waits for a selector being visible
+[32;1mPASS[0m [36mCasper.waitUntilVisible()[0m waits for a selector being visible
+[32;1mPASS[0m [36mwaitUntilVisible()[0m tests [32;1m(2 tests)[0m
+[33m# waitForUrl() regexp tests[0m
+[32;1mPASS[0m [36mCasper.waitForUrl()[0m waits for a given regexp url
+[32;1mPASS[0m [36mwaitForUrl()[0m regexp tests [32;1m(1 test)[0m
+[33m# waitForUrl() string tests[0m
+[32;1mPASS[0m [36mCasper.waitForUrl()[0m waits for a given string url
+[32;1mPASS[0m [36mwaitForUrl()[0m string tests [32;1m(1 test)[0m
+[33m# waitForExec() tests[0m
+[37;41;1mFAIL[0m Can't find module child_process
+[33m#    type: uncaughtError[0m
+[33m#    file: tests/suites/casper/wait.js[0m
+[33m#    error: Can't find module child_process
+[0m
+[33m#    stack: not provided[0m
+[32;1mPASS[0m [36mwaitForExec()[0m tests [32;1m(24 tests)[0m
+[37;41;1mFAIL 17 tests executed in 8.255s, 16 passed, 1 failed, 0 dubious, 0 skipped.    [0m
+[36m
+Details for the 1 failed test:
+[0m
+In tests/suites/casper/wait.js
+[36m  waitForExec() tests[0m
+[33m    uncaughtError: Can't find module child_process[0m
