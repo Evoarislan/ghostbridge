@@ -136,6 +136,7 @@ async function main() {
     args: [scriptName, ...userArgs],   // system.args: script name first
     phantomArgs: userArgs,             // phantom.args: after script name
     env: process.env,
+    cwd: process.cwd(), // the fs working directory at start (gb-runtime resolves fs.absolute locally)
     pid: process.pid,
     libraryPath: [scriptDir],
     version: { major: 2, minor: 1, patch: 1 }, // PhantomJS 2.1.1 (last release)

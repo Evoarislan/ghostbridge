@@ -64,6 +64,7 @@
 
   // ---------------- sync channel client ----------------
   function postSync(op, payload) {
+    if (op !== 'fs') __statDirs = null; // see "stat cache" below: only consecutive fs reads may share answers
     var xhr = new XMLHttpRequest();
     xhr.open('POST', CHANNEL, false); // false => SYNCHRONOUS, blocks the runtime
     xhr.setRequestHeader('Content-Type', 'application/json');
@@ -505,25 +506,107 @@
     .forEach(function (m) {
       fsMod[m] = function () { return fsCall(m, Array.prototype.slice.call(arguments)); };
     });
-  // fs.absolute is a pure function of (working directory, path) in the host (gb-fs.js abs), so
-  // its answers are memoized until changeWorkingDirectory. CasperJS's patched require calls it
-  // ~8 times per directory of its node_modules walk on every require('fs'), and each sync round
-  // trip costs ~3 ms: casper's onLoadFinished (injectClientUtils) took ~830 ms where PhantomJS
-  // takes a few, long enough for popup.html's 500 ms window.open to beat the next step
-  // (Session 14 R3, casper popup.js "resource.requested event works on popup").
-  var __absMemo = Object.create(null);
-  fsMod.absolute = function (p) {
-    var k = String(p);
-    if (k in __absMemo) return __absMemo[k];
-    return (__absMemo[k] = fsCall('absolute', [p]));
-  };
+  // fs.absolute and fs.workingDirectory need no round trip. The host resolves a path with
+  // path.resolve(base, String(p)), and `base` changes only through changeWorkingDirectory (which
+  // this module sends), so the runtime keeps its own copy of `base` (INIT.cwd at start) and
+  // resolves the same way (POSIX). CasperJS's patched require calls fs.absolute ~8 times per
+  // directory of its node_modules walk on every require('fs'), ~4 ms each; that walk made casper's
+  // onLoadFinished (injectClientUtils) ~830 ms instead of a few, long enough for popup.html's
+  // 500 ms window.open to beat the next step (Session 14 R3, casper popup.js).
+  var __cwd = INIT.cwd || '/';
+  function absPath(p) {
+    var s = String(p), out = [], parts = (s.charAt(0) === '/' ? s : __cwd + '/' + s).split('/');
+    for (var i = 0; i < parts.length; i++) {
+      var seg = parts[i];
+      if (seg === '' || seg === '.') continue;
+      if (seg === '..') out.pop(); else out.push(seg);
+    }
+    return '/' + out.join('/');
+  }
+  fsMod.absolute = absPath;
   fsMod.changeWorkingDirectory = function () {
-    __absMemo = Object.create(null);
-    return fsCall('changeWorkingDirectory', Array.prototype.slice.call(arguments));
+    var r = fsCall('changeWorkingDirectory', Array.prototype.slice.call(arguments));
+    if (r) __cwd = fsCall('workingDirectory', []);
+    return r;
   };
+
+  // ---- stat cache (Session 14 R4, casper multiplepopups.js) ----
+  // Every sync call costs ~4-5 ms in Chromium (measured: a no-op GET answered by the host in 0.2 ms
+  // still takes ~4.3 ms; the floor is the renderer's synchronous XHR, not the host). CasperJS's
+  // require walk in a page's onLoadFinished makes ~110 isFile/exists calls (~440 ms), so a popup
+  // opened 200 ms after load (close.html) beat the next step. PhantomJS does those calls in microseconds.
+  // The first isFile/exists/isDirectory in a directory therefore fetches a listing of the whole
+  // directory (names and kinds, as the host's stat would report them; gb-fs.js dirKinds; for a
+  // missing directory, the listing of its nearest existing ancestor) and the following calls on its
+  // entries, or on paths below an absent entry, are answered from it.
+  // A listing is reused only while it cannot have been outdated by this script: it is dropped at
+  // the end of the current task (a microtask checkpoint, i.e. the end of the handler turn), after
+  // STAT_TTL ms (so a busy-wait on a file that an outside process creates still sees it), and by
+  // every sync call that could change files or run host work (any non-read fs call, any non-fs op).
+  // An answer from a listing is never older than one handler turn and STAT_TTL. A file created
+  // by another process between listing and use is not seen until then, as a stat() racing that
+  // process would not see it either.
+  var STAT_TTL = 50;
+  var __statDirs = null;
+  var __statClear = false;
+  var FS_PURE = { read: 1, isFile: 1, exists: 1, isDirectory: 1, isLink: 1, isReadable: 1, isWritable: 1,
+                  isExecutable: 1, list: 1, size: 1, lastModified: 1 };
+  var __origFsCall = fsCall;
+  fsCall = function (fn, args) {
+    if (!FS_PURE[fn] && !(fn === 'open' && (args[1] || 'r').toString().charAt(0) === 'r') &&
+        !(fn === 'stream' && args[0] === 'read')) __statDirs = null;
+    return __origFsCall(fn, args);
+  };
+  // kind of path p from the cached listings: 'f' file, 'd' directory, 'o' other, 'x' absent (what
+  // statSync would say); undefined when no listing decides it.
+  function cachedKind(a, dir, name) {
+    // `a` is p's absolute path. A listing of dir or of any ancestor may decide it: an ancestor whose
+    // listing lacks the next path component (or lists it as a non-directory) means p is absent.
+    for (var d = dir; ; ) {
+      var e = __statDirs && __statDirs[d];
+      if (e && performance.now() - e.t <= STAT_TTL) {
+        var rest = a.slice(d === '/' ? 1 : d.length + 1), slash = rest.indexOf('/');
+        var comp = slash < 0 ? rest : rest.slice(0, slash);
+        var has = Object.prototype.hasOwnProperty.call(e.kinds, comp);
+        if (slash < 0) return has ? e.kinds[comp] : 'x';
+        if (!has || e.kinds[comp] !== 'd') return 'x';
+      }
+      if (d === '/') return undefined;
+      var i = d.lastIndexOf('/');
+      d = i > 0 ? d.slice(0, i) : '/';
+    }
+  }
+  function statKind(p) {
+    var a = absPath(p), i = a.lastIndexOf('/'), dir = i > 0 ? a.slice(0, i) : '/', name = a.slice(i + 1);
+    if (!name) return undefined;                // '/' itself
+    var k = cachedKind(a, dir, name);
+    if (k !== undefined) return k;
+    // One round trip lists the nearest existing ancestor of dir (dir itself when it exists) and the
+    // directories above it, which also answers for every path below a missing directory.
+    var listing = __origFsCall('dirKinds', [dir]);
+    if (!listing) return undefined;             // not listable (too large, no access): direct call
+    if (!__statDirs) {
+      __statDirs = Object.create(null);
+      if (!__statClear) { __statClear = true; Promise.resolve().then(function () { __statClear = false; __statDirs = null; }); }
+    }
+    var now = performance.now();
+    listing.dirs.forEach(function (l) { __statDirs[l.dir] = { t: now, kinds: l.kinds }; });
+    return cachedKind(a, dir, name);
+  }
+  var KINDS = {
+    isFile: function (k) { return k === 'f'; },
+    exists: function (k) { return k !== 'x'; },
+    isDirectory: function (k) { return k === 'd'; },
+  };
+  Object.keys(KINDS).forEach(function (m) {
+    fsMod[m] = function () {
+      var k = statKind(arguments[0]);
+      return k === undefined ? fsCall(m, Array.prototype.slice.call(arguments)) : KINDS[m](k);
+    };
+  });
   Object.defineProperty(fsMod, 'workingDirectory', {
     enumerable: true,
-    get: function () { return fsCall('workingDirectory', []); },
+    get: function () { return __cwd; },
   });
 
   // ---------------- webserver module: the socket lives in the host (gb-server.js) ----------------

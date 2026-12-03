@@ -74,6 +74,49 @@ function createFsHost() {
     size: (p) => fs.statSync(abs(p)).size,
     lastModified: (p) => fs.statSync(abs(p)).mtime.toISOString(),
     absolute: (p) => abs(p),
+    // Kinds of the entries of directory d as statSync would report them ('f' file, 'd' directory,
+    // 'o' other, 'x' broken symlink), for the runtime's per-turn stat cache (gb-runtime.js).
+    // Returns { dirs: [{ dir, kinds }, ...] }: the nearest existing ancestor of d (d itself when it
+    // exists), then each of its ancestors up to '/', so one call also answers for sibling and
+    // parent lookups (CasperJS's require walks node_modules up the tree). An ancestor that cannot
+    // be listed (unreadable, not searchable, over 1000 entries) is left out; null when the first
+    // one cannot be listed: the runtime then asks per path.
+    dirKinds: (d) => {
+      const list = (dir) => {
+        try {
+          const ents = fs.readdirSync(dir, { withFileTypes: true });
+          fs.accessSync(dir, fs.constants.X_OK);
+          if (ents.length > 1000) return null;
+          const kinds = Object.create(null);
+          for (const e of ents) {
+            if (e.isFile()) kinds[e.name] = 'f';
+            else if (e.isDirectory()) kinds[e.name] = 'd';
+            else if (e.isSymbolicLink()) {
+              try { const st = fs.statSync(path.join(dir, e.name)); kinds[e.name] = st.isFile() ? 'f' : st.isDirectory() ? 'd' : 'o'; } catch { kinds[e.name] = 'x'; }
+            } else kinds[e.name] = 'o';
+          }
+          return { dir, kinds };
+        } catch (e) {
+          return e && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? 'absent' : null;
+        }
+      };
+      let dir = abs(d);
+      let first;
+      for (;;) {
+        first = list(dir);
+        if (first !== 'absent') break;
+        const up = path.dirname(dir);
+        if (up === dir) return null;
+        dir = up;
+      }
+      if (!first) return null;
+      const dirs = [first];
+      for (let up = path.dirname(dir); up !== dir; dir = up, up = path.dirname(dir)) {
+        const l = list(up);
+        if (l && l !== 'absent') dirs.push(l);
+      }
+      return { dirs };
+    },
     workingDirectory: () => base,
     changeWorkingDirectory: (p) => {
       const d = abs(p);

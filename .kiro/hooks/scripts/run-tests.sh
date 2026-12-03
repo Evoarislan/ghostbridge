@@ -227,6 +227,11 @@ out=$(node test/default-ua-check.js 2>&1); rc=$?
 echo "$out" >>"$log"
 if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^DEFAULT UA OK"; then ok "default User-Agent presents as PhantomJS"; else bad "default-ua check (rc=$rc): $out"; fi
 
+# 10j. fs.absolute/workingDirectory resolve in the runtime; fs.isFile/exists/isDirectory use per-turn directory listings and never serve a stale answer (Session 14 R4, casperjs multiplepopups.js)
+out=$(node test/stat-cache-check.js 2>&1); rc=$?
+echo "$out" >>"$log"
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q "^STAT CACHE OK"; then ok "fs stat cache is never stale"; else bad "stat-cache check (rc=$rc): $out"; fi
+
 # 10. examples/ are the unmodified upstream PhantomJS originals (md5 recorded in README and SESSION-2-RESULT.md)
 md5ok=1
 while read -r sum f; do [ "$(md5sum "examples/$f" | cut -d' ' -f1)" = "$sum" ] || md5ok=0; done <<'SUMS'
