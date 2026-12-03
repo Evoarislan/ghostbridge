@@ -505,6 +505,22 @@
     .forEach(function (m) {
       fsMod[m] = function () { return fsCall(m, Array.prototype.slice.call(arguments)); };
     });
+  // fs.absolute is a pure function of (working directory, path) in the host (gb-fs.js abs), so
+  // its answers are memoized until changeWorkingDirectory. CasperJS's patched require calls it
+  // ~8 times per directory of its node_modules walk on every require('fs'), and each sync round
+  // trip costs ~3 ms: casper's onLoadFinished (injectClientUtils) took ~830 ms where PhantomJS
+  // takes a few, long enough for popup.html's 500 ms window.open to beat the next step
+  // (Session 14 R3, casper popup.js "resource.requested event works on popup").
+  var __absMemo = Object.create(null);
+  fsMod.absolute = function (p) {
+    var k = String(p);
+    if (k in __absMemo) return __absMemo[k];
+    return (__absMemo[k] = fsCall('absolute', [p]));
+  };
+  fsMod.changeWorkingDirectory = function () {
+    __absMemo = Object.create(null);
+    return fsCall('changeWorkingDirectory', Array.prototype.slice.call(arguments));
+  };
   Object.defineProperty(fsMod, 'workingDirectory', {
     enumerable: true,
     get: function () { return fsCall('workingDirectory', []); },
