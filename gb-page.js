@@ -629,7 +629,7 @@ async function createTarget(ctx, pageId) {
     }
     // A main-frame navigation is under way until its document commits (or the request ends
     // without one): Chromium holds DevTools commands meanwhile (gb-host.js serverKick).
-    if (mainNav(req)) entry.navCommitPending = true;
+    if (mainNav(req)) { entry.navCommitPending = true; entry.lastNavUrl = req.url(); }
     if (mainNav(req) && !entry.navigating) {
       // A main-frame navigation the page started itself (link, form submit,
       // location change): no op is waiting on it, so its 'load' raises loadFinished.
@@ -658,9 +658,41 @@ async function createTarget(ctx, pageId) {
     const res = req.response();
     if (res) emit('resourceReceived', [responseInfo(res, 'end')]);
   });
+  // A main-frame document Chromium refuses to show (empty-body 4xx/5xx: ERR_HTTP_RESPONSE_CODE_FAILURE,
+  // 204/205/304: ERR_ABORTED) still had a status line. PhantomJS reports it with a normal
+  // onResourceReceived(stage 'end'), and CasperJS reads resource.status / currentHTTPStatus from that
+  // (Session 14 R2, casper http_status.js). puppeteer drops the response for a 304, so the status
+  // is also taken from Network.responseReceivedExtraInfo.
+  const extraStatus = new Map(); // requestId -> {status, headers}
+  tpage._client().on('Network.responseReceivedExtraInfo', (e) => {
+    if (extraStatus.size > 200) extraStatus.clear();
+    extraStatus.set(e.requestId, { status: e.statusCode, headers: e.headers || {} });
+  });
   tpage.on('requestfailed', (req) => {
     if (mainNav(req)) entry.navCommitPending = false;
     if (isSubframeNav(req)) subLoadDone(frameIdOf(req.frame()), 'fail');
+    if (mainNav(req) && live().onResourceReceived && !isBrowserIconFetch(req)) {
+      const report = (ex) => {
+        const res = req.response();
+        if (res) emit('resourceReceived', [responseInfo(res, 'end')]);
+        else if (ex && ex.status) {
+          emit('resourceReceived', [responseInfo({
+            url: () => req.url(), status: () => ex.status, statusText: () => '', headers: () => ex.headers,
+          }, 'end')]);
+        }
+      };
+      // net::ERR_UNEXPECTED_PROXY_AUTH is what Chromium raises, with no response event, for a
+      // 407 from a server that is not a proxy; the status line is the only thing it can mean.
+      const f0 = req.failure();
+      if (f0 && f0.errorText === 'net::ERR_UNEXPECTED_PROXY_AUTH' && !req.response() && !extraStatus.has(req.id)) {
+        extraStatus.set(req.id, { status: 407, headers: {} });
+      }
+      if (req.response() || extraStatus.has(req.id)) report(extraStatus.get(req.id));
+      else { // the status line can arrive just after the failure (Network.responseReceivedExtraInfo)
+        let n = 0;
+        const t = setInterval(() => { if (extraStatus.has(req.id) || ++n >= 10) { clearInterval(t); report(extraStatus.get(req.id)); } }, 15);
+      }
+    }
     if (isBrowserIconFetch(req)) return;
     if (!live().onResourceError) return;
     const f = req.failure();
@@ -691,6 +723,8 @@ async function createTarget(ctx, pageId) {
 function isBrowserIconFetch(req) {
   try {
     if (req.isNavigationRequest()) return false;
+    // Chromium's own error page (shown for a refused navigation) loads its images as data: URLs.
+    if (req.url().startsWith('data:') && req.frame() && req.frame().url().startsWith('chrome-error:')) return true;
     const init = req.initiator && req.initiator();
     return req.resourceType() === 'other' && !!init && init.type === 'other';
   } catch { return false; }
@@ -942,6 +976,12 @@ async function handlePageOp(ctx, payload) {
   switch (fn) {
     case 'content':
       return frameOf(entry).content();
+    case 'url': {
+      // page.url: the main frame's current URL. Chromium's own error page
+      // (chrome-error://) reports the URL that was requested, as the PhantomJS page did.
+      const u = page.url();
+      return /^chrome-error:/.test(u) && entry.lastNavUrl ? entry.lastNavUrl : u;
+    }
     case 'plainText':
       return frameOf(entry).evaluate(() => (document.body ? document.body.innerText : ''));
     case 'evaluateAsync':

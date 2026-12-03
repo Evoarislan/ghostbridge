@@ -261,6 +261,10 @@
     get: function () { return pageOp(this, 'content'); },
     set: function (html) { this.setContent(String(html)); },
   });
+  Object.defineProperty(Webpage.prototype, 'url', {
+    enumerable: true,
+    get: function () { return pageOp(this, 'url'); },
+  });
   Object.defineProperty(Webpage.prototype, 'plainText', {
     enumerable: true,
     get: function () { return pageOp(this, 'plainText'); },
